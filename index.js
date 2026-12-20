@@ -118,6 +118,10 @@ const MODELE = 'gemini-2.0-flash';
 // ============================================================
 let SALAIRE_LGM_DEFAULT = 2500;
 let BEAU_FRERE = 320;
+// Chomage previsionnel : compte chaque mois comme un revenu fixe, remplace par les versements enregistres s'il y en a
+let CHOMAGE_MENSUEL = 1748;
+let CHOMAGE_DEBUT = '2027-01'; // decembre 2026 : versement deja enregistre (291,35 EUR)
+let CHOMAGE_FIN = '2028-04';   // dernier mois compte (inclus)
 let BEAU_FRERE_FIN = '2026-10'; // AAAA-MM : dernier mois compte (inclus). Apres ce mois : 0. null = sans fin
 let OBJECTIF_COMPLETUDE = 1500;
 const EPARGNE_DEPART = 6000;
@@ -323,6 +327,8 @@ async function chargerConfig() {
       if (row.cle === 'salaire_lgm')          SALAIRE_LGM_DEFAULT  = row.valeur;
       if (row.cle === 'beau_frere')            BEAU_FRERE           = row.valeur;
       if (row.cle === 'beau_frere_fin')        BEAU_FRERE_FIN       = numVersCle(row.valeur);
+      if (row.cle === 'chomage_mensuel')       CHOMAGE_MENSUEL      = row.valeur;
+      if (row.cle === 'chomage_fin')           CHOMAGE_FIN          = numVersCle(row.valeur);
       if (row.cle === 'objectif_completude')   OBJECTIF_COMPLETUDE  = row.valeur;
     });
     data.forEach(row => {
@@ -1073,7 +1079,9 @@ async function getData(moisOffset = 0) {
   const completude = cours.reduce((s, c) => s + c.gain, 0);
   const totalManque = coursManques.reduce((s, c) => s + c.gain_manque, 0);
   // Chomage et apport d'affaires sont saisis a la main (libelle) et comptes a part
-  const chomage = revenus.filter(estChomage).reduce((s, r) => s + r.montant, 0);
+  const chomageSaisi = revenus.filter(estChomage).reduce((s, r) => s + r.montant, 0);
+  const chomagePrevu = chomageSaisi === 0 && CHOMAGE_MENSUEL > 0 && cleMois >= CHOMAGE_DEBUT && (!CHOMAGE_FIN || cleMois <= CHOMAGE_FIN);
+  const chomage = chomagePrevu ? CHOMAGE_MENSUEL : chomageSaisi;
   const apport = revenus.filter(r => !estChomage(r) && estApport(r)).reduce((s, r) => s + r.montant, 0);
   const revenusSupp = revenus.filter(r => !estChomage(r) && !estApport(r)).reduce((s, r) => s + r.montant, 0);
 
@@ -1092,7 +1100,7 @@ async function getData(moisOffset = 0) {
 
   return {
     depenses, cours, coursManques, revenus, totaux, detail, totalDep,
-    completude, totalManque, revenusSupp, chomage, apport, totalRevenus, solde,
+    completude, totalManque, revenusSupp, chomage, chomagePrevu, apport, totalRevenus, solde,
     epargneEstimee, salaire, beauFrere, epargneBase, moisOffset, epargneLedger,
     chargesFixes: TOTAL_CHARGES_FIXES, turo, vtc, turoNet, vtcNet
   };
@@ -3054,7 +3062,7 @@ app.get('/api/dashboard', async (req, res) => {
       cours: data.cours, cours_manques: data.coursManques, totaux: data.totaux, detail: data.detail,
       budgets: BUDGETS, objectifs: OBJECTIFS, revenus_supp: data.revenus,
       vtc_suspendu: !!(data.vtc && data.vtc.suspendu), vtc_suspendu_depuis: VTC_SUSPENDU_DEPUIS, beau_frere_fin: BEAU_FRERE_FIN,
-      chomage: data.chomage, apport_affaires: data.apport, revenus_autres: data.revenusSupp,
+      chomage: data.chomage, chomage_prevu: data.chomagePrevu, chomage_mensuel: CHOMAGE_MENSUEL, chomage_fin: CHOMAGE_FIN, apport_affaires: data.apport, revenus_autres: data.revenusSupp,
       prelevements_a_venir: aVenir, total_prelevements_restants: totalRestant,
       prelevements_tous: PRELEVEMENTS_DATES.map(p => ({ ...p, actif_ce_mois: prelevementActifCeMois(p, moisCle(moisOffset)) })), mois_offset: moisOffset, mois_disponibles: moisDisponibles,
       planning: planningDashboard, potentiel_restant: potentiel.montantRestant,
@@ -3150,11 +3158,11 @@ app.post('/api/config', async (req, res) => {
   try {
     const { cle, valeur } = req.body;
     if (!cle || valeur === undefined) return res.json({ ok: false, error: 'Parametres manquants' });
-    if (cle === 'vtc_suspendu_depuis' || cle === 'beau_frere_fin') {
+    if (cle === 'vtc_suspendu_depuis' || cle === 'beau_frere_fin' || cle === 'chomage_fin') {
       // AAAAMM (ex: 202610) ; 0 = pas de limite (VTC actif / beau-frere sans fin)
       const n = parseInt(valeur, 10);
       if (isNaN(n) || (n !== 0 && !cleValide(numVersCle(n) || ''))) return res.json({ ok: false, error: 'Mois invalide (AAAAMM, ou 0 pour reprendre)' });
-      if (cle === 'vtc_suspendu_depuis') VTC_SUSPENDU_DEPUIS = numVersCle(n); else BEAU_FRERE_FIN = numVersCle(n);
+      if (cle === 'vtc_suspendu_depuis') VTC_SUSPENDU_DEPUIS = numVersCle(n); else if (cle === 'chomage_fin') CHOMAGE_FIN = numVersCle(n); else BEAU_FRERE_FIN = numVersCle(n);
       await sauvegarderConfig(cle, n);
       return res.json({ ok: true });
     }
@@ -3163,6 +3171,7 @@ app.post('/api/config', async (req, res) => {
     if (cle === 'salaire_lgm')        SALAIRE_LGM_DEFAULT = v;
     else if (cle === 'beau_frere')     BEAU_FRERE = v;
     else if (cle === 'objectif_completude') OBJECTIF_COMPLETUDE = v;
+    else if (cle === 'chomage_mensuel') CHOMAGE_MENSUEL = v;
     else if (cle === 'vtc_rattachement_mensuel') VTC_RATTACHEMENT_MENSUEL = v;
     else if (cle === 'vtc_objectif_hebdo') VTC_OBJECTIF_HEBDO = v;
     else if (cle === 'vtc_essence_base_hebdo') VTC_ESSENCE_BASE_HEBDO = v;
