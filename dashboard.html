@@ -1363,15 +1363,15 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
 <div class="smw"><div class="wrap">
   <div class="sm-tiles">
     <div class="sm-tile"><div class="l">Épargne actuelle</div><div class="v" id="sm-t-ep">–</div></div>
-    <div class="sm-tile"><div class="l">Fin novembre</div><div class="v" id="sm-t-nov">–</div></div>
-    <div class="sm-tile"><div class="l">Fin février</div><div class="v" id="sm-t-feb">–</div></div>
-    <div class="sm-tile" id="sm-t-marsbox"><div class="l">Fin mars</div><div class="v" id="sm-t-mars">–</div></div>
+    <div class="sm-tile"><div class="l">Fin février</div><div class="v" id="sm-t-nov">–</div></div>
+    <div class="sm-tile"><div class="l">Fin mars</div><div class="v" id="sm-t-feb">–</div></div>
+    <div class="sm-tile" id="sm-t-marsbox"><div class="l">Fin juin</div><div class="v" id="sm-t-mars">–</div></div>
     <div class="sm-tile med" id="sm-t-medbox"><div class="l" id="sm-t-medl">Argent dispo au départ à Médine</div><div class="v" id="sm-t-med">–</div></div>
   </div>
   <div class="kpis" id="sm-kpis"></div>
   <div class="reg" style="margin:0 0 12px">
     <input id="sm-regChomage" type="hidden">
-    <label class="f">Objectif fin mars (€)<input id="sm-regTarget" type="number" step="500"></label>
+    <label class="f">Objectif fin juin (€)<input id="sm-regTarget" type="number" step="500"></label>
   </div>
   <div class="panel pn0">
     <h2>Départ à Médine</h2>
@@ -2609,7 +2609,7 @@ window.pjUpdate=function(o){
 };
 const SM=window.SM_=(function(){
 
-const START='2026-10-18', MARS='2027-03-31', NOV='2026-11-30', FEB='2027-02-28';
+const START='2026-10-18', MARS='2027-06-30', NOV='2027-02-28', FEB='2027-03-31'; // MARS = date de l'objectif (fin juin 2027)
 let DEP='2028-01-01';          // date de départ à Médine (réglable)
 let END=DEP>MARS?DEP:MARS;     // fin de la simulation : le départ ou fin mars si le départ est plus tôt
 const MS=86400000;
@@ -2627,7 +2627,7 @@ const BASE_IN=[['Caution Clicar','2026-10-31',1000],['Remboursement impôts','20
 const BASE_OUT=[['Tontine 2 d\'octobre','2026-10-20',500],['Amende','2026-10-31',300],['Imprévus de novembre (mariage…)','2026-11-20',300]];
 const BASE_MONTHLY=[['Charges du mois (loyer, abonnements…)',1333.31,7,'2026-11',''],['Reste d\'octobre (Canal+, Claude, box)',58.60,27,'2026-10','2026-10'],['Tontine 1',500,1,'2026-11','2027-02','t1'],['Tontine 2',500,15,'2026-11','','t2'],['Impôts',523,25,'2026-10','2027-02']];
 const COURSES=498; // moyenne mai à septembre, répartie par jour
-const CH_START='2026-11-25', CH_DAYS=5, CH_LAST_DEFAULT='2027-04'; // dernier mois de France Travail (réglable)
+const CH_START='2026-11-25', CH_DAYS=5, CH_LAST_DEFAULT='2027-12'; // dernier mois de France Travail (réglable)
 
 const T1_DEFAULT='2027-02', T2_DEFAULT='2027-06';
 const VOY_DEF={pers:2,mois:3,vol:520,visa:130,logt:500,nourr:350,transp:50,charges:100,imprev:100};
@@ -2636,7 +2636,7 @@ const CS_DEF=[['loyer','Loyer',804,1],['mere','Virement mère',150,1],['parking'
  ['bymob','Bouygues mobile',17.99,0],['bybox','Bouygues box',24,0],['basic','Basic Fit',22.99,0],['sportf','Salle de sport (femme)',44,0],['canal','Canal+ (frère)',13,0],['crunchy','Crunchyroll',8.99,0],['disney','Disney+',6.99,0],['auto','Assurance auto',64.24,0]];
 const csFresh=()=>Object.fromEntries(CS_DEF.map(([k,l,a,on])=>[k,{a,on:!!on}]));
 const VOY_IDS={pers:'vPers',mois:'vMois',vol:'vVol',visa:'vVisa',logt:'vLogt',nourr:'vNourr',transp:'vTransp',charges:'vCharges',imprev:'vImprev'};
-const S={chfin:CH_LAST_DEFAULT,chomage:1800,target:20000,t1:T1_DEFAULT,t2:T2_DEFAULT,d1:0,d1d:'2027-09-30',d2:0,d2d:'2027-12-31',dtax:31.4,voy:{...VOY_DEF},cs:csFresh()};
+const S={chfin:CH_LAST_DEFAULT,chomage:1748,target:20000,t1:T1_DEFAULT,t2:T2_DEFAULT,d1:0,d1d:'2027-09-30',d2:0,d2d:'2027-12-31',dtax:31.4,voy:{...VOY_DEF},cs:csFresh()};
 const divsPlan=()=>[['Dividende Prof Idéal',S.d1,S.d1d],['Dividende Dyneos',S.d2,S.d2d]];
 let MV=[];
 
@@ -2663,7 +2663,7 @@ function sim(o={}){
   const ch={};
   {
     const [y,m]=CH_START.slice(0,7).split('-').map(Number);
-    for(let n=0;n<12;n++){
+    for(let n=0;n<48;n++){
       let bm=m+n, by=y+Math.floor((bm-1)/12); bm=((bm-1)%12)+1;
       const key=by+'-'+String(bm).padStart(2,'0'); if(key>S.chfin)break;
       ch[key+'-25']=n===0?S.chomage*CH_DAYS/30:S.chomage;
@@ -2767,7 +2767,7 @@ function render(){
      <div class="n"><span>budget sur place (${V.n} mois)</span><b>${eur(V.total)}</b></div>
      <div class="n"><span>reste après le séjour</span><b class="${reste<0?'neg':'pos'}">${eur(reste)}</b></div>
      <div class="n"><span>point bas avant le départ</span><b class="${lowAfter.bal<0?'neg':''}">${eur(lowAfter.bal)} · ${fmtD(lowAfter.date)}</b></div></div>
-   <div class="kpi hero ${ok?'ok':'ko'}"><div class="l">Solde fin mars</div><div class="v">${eur(mars)}</div>
+   <div class="kpi hero ${ok?'ok':'ko'}"><div class="l">Solde fin juin</div><div class="v">${eur(mars)}</div>
      <div class="gauge"><i style="width:${pct}%"></i></div>
      <div class="n"><span>objectif ${eur(S.target)}</span><b class="${ok?'pos':'neg'}">${ok?'+':'−'}${eur(Math.abs(mars-S.target))}</b></div>
      <div class="n"><span>point bas</span><b class="${lo.bal<0?'neg':''}">${eur(lo.bal)} · ${fmtD(lo.date)}</b></div></div>`;
@@ -2797,7 +2797,7 @@ function renderList(){
     return `<div class="mv" data-id="${esc(m.id)}"><input type="checkbox" data-on aria-label="Inclure dans la simulation" ${m.on?'checked':''}>
       <div><div class="t">${esc(mvLabel(m))}</div><div class="d">${freq}${kind?'<br>'+kind:''}</div></div>
       <div class="a ${a<0?'neg':'pos'}">${a<0?'−':'+'}${eur(Math.abs(a))}${suffix}</div>
-      <div class="imp">${m.on?`Effet sur l'argent dispo au départ : <b class="num ${wd<0?'neg':'pos'}">${wd<0?'−':'+'}${eur(Math.abs(wd))}</b><br>Effet sur le solde de fin mars : <b class="num ${impact<0?'neg':'pos'}">${impact<0?'−':'+'}${eur(Math.abs(impact))}</b>`:'Désactivé'} · <button class="sm-del" data-del>Supprimer</button></div></div>`;
+      <div class="imp">${m.on?`Effet sur l'argent dispo au départ : <b class="num ${wd<0?'neg':'pos'}">${wd<0?'−':'+'}${eur(Math.abs(wd))}</b><br>Effet sur le solde de fin juin : <b class="num ${impact<0?'neg':'pos'}">${impact<0?'−':'+'}${eur(Math.abs(impact))}</b>`:'Désactivé'} · <button class="sm-del" data-del>Supprimer</button></div></div>`;
   }).join('');
 }
 
@@ -2830,11 +2830,11 @@ function drawChart(){
   s+=`<path d="${path(cur)} L${x(T(END))} ${y(y0)} L${x(T(START))} ${y(y0)}Z" fill="url(#sm-grad)"/>`;
   s+=`<path d="${path(cur)}" fill="none" stroke="var(--s-accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
   cur.days.forEach(d=>{if(d.mv)s+=`<circle cx="${x(T(d.date))}" cy="${y(d.bal)}" r="3.5" fill="var(--s-amber)" stroke="var(--s-panel)" stroke-width="2"/>`});
-  [[NOV,'fin nov.'],[FEB,'fin fév.'],[MARS,'fin mars']].forEach(([dt,lb])=>{
+  [[NOV,'fin fév.'],[FEB,'fin mars'],[MARS,'fin juin']].forEach(([dt,lb])=>{
     const mx=x(T(dt)), my=y(cur.at(dt));
     s+=`<line x1="${mx}" x2="${mx}" y1="${my}" y2="${H-m.b}" stroke="var(--s-line)" stroke-dasharray="3 3"/><circle cx="${mx}" cy="${my}" r="4" fill="var(--s-panel)" stroke="var(--s-accent)" stroke-width="2"/><text x="${Math.min(mx,W-m.r-40)}" y="${my-10}" text-anchor="middle" style="fill:var(--s-ink);paint-order:stroke;stroke:#0b1522;stroke-width:4px;font-weight:500">${lb} ${eur(cur.at(dt))}</text>`;
   });
-  s+=`<text x="${m.l+6}" y="${y(S.target)-6}" style="fill:var(--s-amber)">objectif fin mars ${eur(S.target)}</text>`;
+  s+=`<text x="${m.l+6}" y="${y(S.target)-6}" style="fill:var(--s-amber)">objectif fin juin ${eur(S.target)}</text>`;
   const l2=cur.min; s+=`<circle cx="${x(T(l2.date))}" cy="${y(l2.bal)}" r="5" fill="${l2.bal<0?'var(--s-bad)':'var(--s-accent)'}" stroke="var(--s-panel)" stroke-width="2"/>`;
   const dx=x(T(DEP)), dy=y(cur.at(DEP)), good=cur.at(DEP)>=0;
   s+=`<line x1="${dx}" x2="${dx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--s-good)" stroke-dasharray="4 3" opacity=".6"/><text x="${dx-8}" y="${dy-10}" text-anchor="end" style="fill:${good?'var(--s-good)':'var(--s-bad)'};font-weight:500">Médine ${eur(cur.at(DEP))}</text><circle cx="${dx}" cy="${dy}" r="4" fill="${good?'var(--s-good)':'var(--s-bad)'}" stroke="var(--s-panel)" stroke-width="2"/>`;
@@ -2865,7 +2865,7 @@ function renderStu(){
     return `<tr><td>${n===0?'Sans élève supplémentaire':n+' élèves'}</td><td>${fh(hs)}</td><td>${fh(hs*p.sem)}</td><td>${eur(elevesNet(p))}</td><td>${eur(r.at(NOV))}</td><td class="${e>=S.target?'pos':'neg'}"><b>${eur(e)}</b></td><td>${n?`<button type="button" data-addstu="${n}">Ajouter</button>`:''}</td></tr>`;
   }).join('');
   $('stuOut').innerHTML=`<p style="margin:0 0 8px;color:var(--s-ink2)">Par élève : <b class="num">${fh(+$('sH').value||0)}</b> par semaine, <b class="num">${fh((+$('sH').value||0)*(+$('sSem').value||0))}</b> par mois, <b class="num">${eur(one)}</b> net par mois.</p>
-   <div class="tw"><table style="min-width:640px"><thead><tr><th>Cas</th><th>Heures/sem.</th><th>Heures/mois</th><th>Net/mois</th><th>Fin nov.</th><th>Fin mars (objectif ${eur(S.target)})</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+   <div class="tw"><table style="min-width:640px"><thead><tr><th>Cas</th><th>Heures/sem.</th><th>Heures/mois</th><th>Net/mois</th><th>Fin fév.</th><th>Fin juin (objectif ${eur(S.target)})</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 ['sTarif','sH','sSem','sUrssaf','sFrom'].forEach(id=>$(id).addEventListener('input',renderStu));
 $('stuOut').addEventListener('click',e=>{
