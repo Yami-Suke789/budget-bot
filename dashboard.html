@@ -1870,14 +1870,15 @@ async function chargerProjets(){
 function renderProjets(){
   const L=PJ.projets,a=escF;
   const lbl=document.getElementById('mois-label'), per='<div class="pj-per" role="group" aria-label="Période">'+[['semaine','Semaine'],['mois',moisOffset?(lbl?lbl.textContent:'Mois'):'Ce mois'],['tout','Tout']].map(([k,t])=>'<button class="pj-b'+(pjPer===k?' on':'')+'" aria-pressed="'+(pjPer===k)+'" onclick="pjPeriode(\''+k+'\')">'+a(t)+'</button>').join('')+'</div>';
-  const R=[...L].sort((x,y)=>(y.stats.par_heure??-1)-(x.stats.par_heure??-1)||y.stats.gain-x.stats.gain);
-  const top=R[0]&&R[0].stats.par_heure>0?R[0]:null, S=k=>L.reduce((t,p)=>t+p.stats[k],0);
-  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):'Ajoute du temps pour voir quel projet rapporte le plus par heure.')+'</div>'+
+  const parH=L.filter(p=>p.stats.par_heure!=null).length>1; // comparer a l'heure n'a de sens qu'avec 2 projets mesures
+  const R=[...L].sort((x,y)=>(parH?(y.stats.par_heure??-1)-(x.stats.par_heure??-1):0)||y.stats.gain-x.stats.gain);
+  const top=parH&&R[0].stats.par_heure>0?R[0]:null, tg=!parH&&R[0]&&R[0].stats.gain>0?R[0]:null, S=k=>L.reduce((t,p)=>t+p.stats[k],0);
+  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):tg?a(tg.nom)+' rapporte le plus : '+fmt(tg.stats.gain).replace(' €','\u00a0€'):'Ajoute tes ventes pour voir quel projet rapporte le plus.')+'</div>'+
     '<table class="pj-t"><thead><tr><th>Projet</th><th>Pour toi</th><th>Temps</th><th>Par heure</th></tr></thead><tbody>'+R.map(p=>'<tr><td>'+a(p.nom)+'</td><td>'+pjEur(p.stats.gain)+'</td><td>'+(p.stats.minutes?pjDur(p.stats.minutes):'–')+'</td><td class="'+(p===top?'top':'')+'">'+(p.stats.par_heure==null?'–':fmt(p.stats.par_heure))+'</td></tr>').join('')+
     '<tr><td>Total</td><td>'+pjEur(S('gain'))+'</td><td>'+(S('minutes')?pjDur(S('minutes')):'–')+'</td><td></td></tr></tbody></table>'+
     '<p class="pj-note">Dont '+pjEur(S('attente'))+' à encaisser. Montants avant charges et impôts. Le gain par heure compte les ventes à partir du premier temps noté sur le projet.</p></div>';
   const imp='<div class="card"><div class="card-label">Temps passé, sans chrono</div><div style="font-size:14px;line-height:1.5;margin-bottom:12px">Ton temps est calculé à partir de tes échanges avec Claude et ChatGPT. Les jours de formation comptent 7 h.</div><button class="pj-b" onclick="iaOuvrir()">Mettre à jour mon temps</button></div>';
-  document.getElementById('pj-root').innerHTML=per+rang+imp+L.map(pjCarte).join('');
+  document.getElementById('pj-root').innerHTML=per+rang+L.map(pjCarte).join('')+imp;
   document.querySelectorAll('#pj-root details').forEach(d=>d.addEventListener('toggle',()=>d.open?pjOuverts.add(d.dataset.k):pjOuverts.delete(d.dataset.k)));
 }
 function pjCarte(p){
