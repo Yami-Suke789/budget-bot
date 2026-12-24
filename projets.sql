@@ -61,6 +61,12 @@ alter table public.projet_eleves enable row level security;
 alter table public.projet_heures enable row level security;
 alter table public.projet_temps  enable row level security;
 
+-- Objectif d'eleves / de ventes au total (objectif_haut : palier suivant, facultatif)
+alter table public.projets add column if not exists objectif integer check (objectif > 0);
+alter table public.projets add column if not exists objectif_haut integer check (objectif_haut > objectif);
+-- CA attendu par eleve / vente, pour le CA theorique (null = moyenne des ventes)
+alter table public.projets add column if not exists ca_unite numeric check (ca_unite >= 0);
+
 -- Nombre de jours d'une session de formation (null = 1 jour par defaut)
 alter table public.sessions_formation add column if not exists nb_jours numeric check (nb_jours >= 0);
 

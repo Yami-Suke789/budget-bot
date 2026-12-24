@@ -909,6 +909,7 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
 .pj-b{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
 .pj-b.on{background:var(--orange);border-color:var(--orange);color:#fff}
 .pj-per{display:flex;gap:8px;margin:0 0 var(--s2)}.pj-per .pj-b{flex:1}
+.pj-obj{display:block;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.pj-obj:first-of-type{border-top:0}.pj-obj .bar{height:10px;margin:8px 0 4px}.pj-obj-t{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:700}.pj-theo{display:grid;grid-template-columns:1.1fr 1.2fr .8fr;gap:8px;margin:10px 0 6px;font-size:12px;color:var(--muted)}.pj-theo b{display:block;font-size:16px;color:var(--text);white-space:nowrap}
 .pj-lead{font-size:var(--fs-lg);font-weight:700;line-height:1.3;margin-bottom:10px}
 .pj-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .pj-t th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:4px 0 8px 6px}
@@ -1871,15 +1872,21 @@ function renderProjets(){
   const L=PJ.projets,a=escF;
   const lbl=document.getElementById('mois-label'), per='<div class="pj-per" role="group" aria-label="Période">'+[['semaine','Semaine'],['mois',moisOffset?(lbl?lbl.textContent:'Mois'):'Ce mois'],['tout','Tout']].map(([k,t])=>'<button class="pj-b'+(pjPer===k?' on':'')+'" aria-pressed="'+(pjPer===k)+'" onclick="pjPeriode(\''+k+'\')">'+a(t)+'</button>').join('')+'</div>';
   const parH=L.filter(p=>p.stats.par_heure!=null).length>1; // comparer a l'heure n'a de sens qu'avec 2 projets mesures
-  const R=[...L].sort((x,y)=>(parH?(y.stats.par_heure??-1)-(x.stats.par_heure??-1):0)||y.stats.gain-x.stats.gain);
-  const top=parH&&R[0].stats.par_heure>0?R[0]:null, tg=!parH&&R[0]&&R[0].stats.gain>0?R[0]:null, S=k=>L.reduce((t,p)=>t+p.stats[k],0);
-  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):tg?a(tg.nom)+' rapporte le plus : '+fmt(tg.stats.gain).replace(' €','\u00a0€'):'Ajoute tes ventes pour voir quel projet rapporte le plus.')+'</div>'+
-    '<table class="pj-t"><thead><tr><th>Projet</th><th>Pour toi</th><th>Temps</th><th>Par heure</th></tr></thead><tbody>'+R.map(p=>'<tr><td>'+a(p.nom)+'</td><td>'+pjEur(p.stats.gain)+'</td><td>'+(p.stats.minutes?pjDur(p.stats.minutes):'–')+'</td><td class="'+(p===top?'top':'')+'">'+(p.stats.par_heure==null?'–':fmt(p.stats.par_heure))+'</td></tr>').join('')+
-    '<tr><td>Total</td><td>'+pjEur(S('gain'))+'</td><td>'+(S('minutes')?pjDur(S('minutes')):'–')+'</td><td></td></tr></tbody></table>'+
-    '<p class="pj-note">Dont '+pjEur(S('attente'))+' à encaisser. Montants avant charges et impôts. Le gain par heure compte les ventes à partir du premier temps noté sur le projet.</p></div>';
+  const R=[...L].sort((x,y)=>y.stats.ca-x.stats.ca||y.stats.gain-x.stats.gain), S=k=>L.reduce((t,p)=>t+p.stats[k],0), un1=t=>t.replace(' €','\u00a0€');
+  const maxH=parH?Math.max(...L.map(p=>p.stats.par_heure??-1)):-1, tg=R[0]&&R[0].stats.ca>0?R[0]:null;
+  const objs=L.filter(p=>p.objectif), but=objs.length?'<div class="card"><div class="card-label">Objectifs</div>'+objs.map(pjObjectif).join('')+'</div>':'';
+  const rang='<div class="card"><div class="pj-lead">'+(tg?a(tg.nom)+' fait le plus de chiffre d’affaires : '+un1(fmt(tg.stats.ca)):'Ajoute tes ventes pour voir quel projet marche le mieux.')+'</div>'+
+    '<table class="pj-t"><thead><tr><th>Projet</th><th>Chiffre d’aff.</th><th>Pour toi</th>'+(parH?'<th>Par heure</th>':'')+'</tr></thead><tbody>'+R.map(p=>'<tr><td>'+a(p.nom)+'</td><td>'+fmt(p.stats.ca)+'</td><td>'+fmt(p.stats.gain)+'</td>'+(parH?'<td class="'+(p.stats.par_heure===maxH&&maxH>0?'top':'')+'">'+(p.stats.par_heure==null?'–':fmt(p.stats.par_heure))+'</td>':'')+'</tr>').join('')+
+    '<tr><td>Total</td><td>'+fmt(S('ca'))+'</td><td>'+fmt(S('gain'))+'</td>'+(parH?'<td></td>':'')+'</tr></tbody></table>'+
+    '<p class="pj-note">« Pour toi » : ce qui te revient personnellement, dont '+fmt(S('attente'))+' à encaisser. Montants avant charges et impôts.</p></div>';
   const imp='<div class="card"><div class="card-label">Temps passé, sans chrono</div><div style="font-size:14px;line-height:1.5;margin-bottom:12px">Ton temps est calculé à partir de tes échanges avec Claude et ChatGPT. Les jours de formation comptent 7 h.</div><button class="pj-b" onclick="iaOuvrir()">Mettre à jour mon temps</button></div>';
-  document.getElementById('pj-root').innerHTML=per+rang+L.map(pjCarte).join('')+imp;
+  document.getElementById('pj-root').innerHTML=but+per+rang+L.map(pjCarte).join('')+imp;
   document.querySelectorAll('#pj-root details').forEach(d=>d.addEventListener('toggle',()=>d.open?pjOuverts.add(d.dataset.k):pjOuverts.delete(d.dataset.k)));
+}
+function pjObjectif(p){
+  const T=p.total||{}, n=Number(T.n)||0, but=n>=p.objectif&&p.objectif_haut?p.objectif_haut:p.objectif, pc=Math.min(100,n/but*100), reste=Math.max(0,but-n);
+  const moy=p.ca_unite!=null?Number(p.ca_unite):(p.type!=='eleves'&&n?T.ca/n:0), theo=but*moy;
+  return '<button class="pj-obj" onclick="pjOuvrir(\'objectif\',\''+escF(p.id)+'\')"><span class="pj-obj-t"><span>'+escF(p.nom)+'</span><span>'+pjNb(n)+' sur '+pjNb(but)+'</span></span><span class="bar" style="display:block"><span class="fill" style="display:block;height:100%;width:'+pc+'%;background:var(--orange)"></span></span><span class="fm-meta" style="display:block">'+(reste?'Encore '+pjNb(reste)+' '+escF(reste>1?p.unite_pl:p.unite):'Objectif atteint')+(but===p.objectif&&p.objectif_haut?', puis '+pjNb(p.objectif_haut):'')+'</span>'+(theo?'<span class="pj-theo"><span><b>'+fmt(T.ca)+'</b>Signé</span><span><b>'+fmt(theo)+'</b>Théorique</span><span><b>'+Math.round(T.ca/theo*100)+' %</b>Atteint</span></span><span class="fm-meta" style="display:block">Théorique : '+pjNb(but)+' × '+fmt(moy)+(p.ca_unite!=null?' estimés par élève ou vente':' en moyenne par contrat')+'</span>':'<span class="fm-meta" style="display:block">Touche pour ajouter le montant moyen et voir le chiffre d’affaires théorique</span>')+'</button>';
 }
 function pjCarte(p){
   const s=p.stats,a=escF,id=a(p.id),un=n=>n>1?p.unite_pl:p.unite;
@@ -1893,7 +1900,7 @@ function pjCarte(p){
   const det=(k,t,h)=>h?'<details data-k="'+k+id+'"'+(pjOuverts.has(k+p.id)?' open':'')+'><summary>'+t+'</summary>'+h+'</details>':'';
   return '<div class="card pj-card"><div class="pj-h"><span>'+a(p.nom)+'</span>'+(s.par_heure==null?'':'<span>'+fmt(s.par_heure)+'/h</span>')+'</div>'+
     '<div class="pj-n"><div><b>'+pjNb(s.n)+'</b><span>'+a(un(s.n))+'</span></div><div><b>'+(s.minutes?pjDur(s.minutes):'–')+'</b><span>temps passé</span></div><div><b>'+pjEur(s.ca)+'</b><span>chiffre d’affaires</span></div><div><b>'+pjEur(s.gain)+'</b><span>pour toi</span></div></div>'+
-    '<div class="pj-a">'+(p.type==='formation'?'':'<button class="pj-b" onclick="pjOuvrir(\''+(p.type==='eleves'?'eleve':'vente')+'\',\''+id+'\')">Ajouter : '+a(p.unite)+'</button>')+'<button class="pj-b" onclick="pjOuvrir(\'temps\',\''+id+'\')">Ajouter du temps</button></div>'+
+    '<div class="pj-a">'+(p.type==='formation'?'':'<button class="pj-b" onclick="pjOuvrir(\''+(p.type==='eleves'?'eleve':'vente')+'\',\''+id+'\')">Ajouter : '+a(p.unite)+'</button>')+'<button class="pj-b" onclick="pjOuvrir(\'temps\',\''+id+'\')">Ajouter du temps</button>'+(p.objectif?'':'<button class="pj-b" onclick="pjOuvrir(\'objectif\',\''+id+'\')">Fixer un objectif</button>')+'</div>'+
     (p.type==='formation'?'<p class="pj-note">Les sessions s’ajoutent sur Telegram avec /session. Touche une session pour corriger le nombre de jours.</p>':'')+
     det('l','Voir la liste ('+rows.length+')',rows.join(''))+
     det('t','Voir les temps ('+p.temps.length+')',p.temps.map(t=>li('temps',t,pjDur(t.minutes),pjJour(t.date_travail)+(t.note?', '+a(t.note):''),'')).join(''))+'</div>';
@@ -1909,7 +1916,8 @@ function pjOuvrir(quoi,pid,id,eid){
   if(quoi==='heures'){const e=p.eleves.find(x=>x.id===eid);t='Heures de '+(e?e.eleve:'');F=[['date','Date','date',auj],['heures','Heures de cours','num','']]}
   if(quoi==='temps'){const m=l?Math.round(l.minutes):0;t=l?'Modifier le temps':'Temps passé sur '+p.nom;F=[['date','Date','date',l?l.date_travail:auj],['heures','Heures','num',l?Math.floor(m/60):''],['minutes','Minutes','num',l?m%60:''],['note','Note','text',l?l.note||'':'']]}
   if(quoi==='session'){t=(l.client||l.intitule)+', '+pjJour(l.date_session);F=[['nb_jours','Nombre de jours','num',l.nb_jours??1]]}
-  pjCtx={quoi,pid,id:l?l.id:null,eid};
+  if(quoi==='objectif'){t='Objectif, '+p.nom;F=[['objectif','Objectif au total','num',p.objectif??''],['objectif_haut','Palier suivant (facultatif)','num',p.objectif_haut??''],['ca_unite','Chiffre d’affaires moyen par élève ou vente (€)'+(p.type==='eleves'?'':', vide = moyenne réelle'),'num',p.ca_unite??'']]}
+  pjCtx={quoi,pid,id:quoi==='objectif'?p.id:l?l.id:null,eid};
   document.getElementById('pj-titre').textContent=t; document.getElementById('pj-err').textContent='';
   document.getElementById('pj-suppr').style.display=l&&quoi!=='session'?'':'none'; document.getElementById('pj-ok').style.display=l&&l.source&&l.source!=='manuel'?'none':'';
   document.getElementById('pj-champs').innerHTML=F.map(([n,lb,ty,v])=>'<div class="vtc-field"><label for="pj-'+n+'">'+escF(lb)+'</label>'+(Array.isArray(ty)?'<select id="pj-'+n+'">'+ty.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>':'<input id="pj-'+n+'" '+(ty==='date'?'type="date"':ty==='num'?'inputmode="decimal" autocomplete="off"':'maxlength="120"')+' value="'+escF(v)+'">')+'</div>').join('');

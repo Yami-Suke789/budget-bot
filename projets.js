@@ -92,7 +92,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     const g = bornes(periode, mois, aujourdhui());
     return {
       projets: d.projets.map(p => ({
-        ...p, stats: calculer(p, d, g),
+        ...p, stats: calculer(p, d, g), total: calculer(p, d, bornes('tout')),
         ventes: d.ventes.filter(v => v.projet_id === p.id),
         eleves: d.eleves.filter(e => e.projet_id === p.id).map(e => ({ ...e, heures: d.heures.filter(h => h.eleve_id === e.id) })),
         sessions: p.type === 'formation' ? d.sessions.filter(s => s.entite === 'perso') : [],
@@ -263,6 +263,13 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
       ok(await supabase.from('projet_temps').delete().eq('id', (await ligne('projet_temps', req.params.id)).id));
     }));
 
+    app.patch('/api/projets/objectif/:id', r(async req => {
+      const p = await projet(req.params.id);
+      const l = { objectif: nombre(req.body.objectif, 'Objectif', { def: null, min: 1, max: 100000 }), objectif_haut: nombre(req.body.objectif_haut, 'Palier suivant', { def: null, min: 1, max: 100000 }), ca_unite: nombre(req.body.ca_unite, 'Chiffre d’affaires par unité', { def: null }) };
+      if (l.objectif_haut != null && !(l.objectif_haut > l.objectif)) throw new Error('Le palier suivant doit dépasser l’objectif');
+      ok(await supabase.from('projets').update(l).eq('id', p.id));
+    }));
+
     app.patch('/api/projets/session/:id', r(async req => {
       const s = await ligne('sessions_formation', req.params.id);
       ok(await supabase.from('sessions_formation').update({ nb_jours: nombre(req.body.nb_jours, 'Nombre de jours', { max: 100 }) }).eq('id', s.id));
@@ -296,7 +303,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
         const { projets: L } = await donnees('mois', aujourdhui().slice(0, 7));
         await send(chatId, `*Projets, ce mois-ci*\n` + L.map(p => {
           const s = p.stats;
-          return `*${p.nom}* : ${s.n} ${s.n > 1 ? p.unite_pl : p.unite}, ${eur(s.gain)}${s.minutes ? `, ${duree(s.minutes)}` : ''}${s.par_heure == null ? '' : `, *${eur(s.par_heure)}/h*`}`;
+          return `*${p.nom}* : ${s.n} ${s.n > 1 ? p.unite_pl : p.unite}${p.objectif ? ` (total ${p.total.n} sur ${p.objectif})` : ''}, CA ${eur(s.ca)}, pour toi ${eur(s.gain)}${s.minutes ? `, ${duree(s.minutes)}` : ''}${s.par_heure == null ? '' : `, *${eur(s.par_heure)}/h*`}`;
         }).join('\n'));
       }
     } catch (e) { await send(chatId, `Echec : ${e.message}`); }
