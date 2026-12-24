@@ -91,7 +91,7 @@ module.exports = function creerFormations({ supabase, send, sendBtns, genAI, mod
       const montant = m ? parseFloat(m[1].replace(',', '.')) : NaN;
       if (!Number.isFinite(montant) || montant <= 0) { await send(chatId, 'Envoie un montant valide, ex: *600*'); return true; }
       f.montant = montant; f.etape = 'details';
-      await sendBtns(chatId, `*${eur(montant)}*\n\nDetails (optionnel) : heures, stagiaires, date.\n_Ex: 7h 8 stagiaires_`,
+      await sendBtns(chatId, `*${eur(montant)}*\n\nDetails (optionnel) : jours, heures, stagiaires, date.\n_Ex: 2 jours 14h 8 stagiaires_`,
         [[{ t: 'Passer', d: 'frm_skip' }]]);
       return true;
     }
@@ -101,6 +101,8 @@ module.exports = function creerFormations({ supabase, send, sendBtns, genAI, mod
       const d = t.match(/(\d{4}-\d{2}-\d{2})/);
       if (h) f.nb_heures = parseFloat(h[1].replace(',', '.'));
       if (n) f.nb_stagiaires = parseInt(n[1], 10);
+      const j = t.match(/(\d+(?:[.,]\d+)?)\s*j(?:ours?)?\b/i);
+      if (j) f.nb_jours = parseFloat(j[1].replace(',', '.'));
       if (d) f.date_session = d[1];
       await finaliserFlux(chatId);
       return true;
@@ -117,7 +119,7 @@ module.exports = function creerFormations({ supabase, send, sendBtns, genAI, mod
         entite: f.entite, client: f.client, theme: f.theme,
         intitule: `Formation ${LABEL_THEME[f.theme].toLowerCase()}`,
         montant: f.montant, nb_heures: f.nb_heures ?? null,
-        nb_stagiaires: f.nb_stagiaires ?? null, date_session: f.date_session || aujourdhui(),
+        nb_stagiaires: f.nb_stagiaires ?? null, nb_jours: f.nb_jours ?? null, date_session: f.date_session || aujourdhui(),
       });
     } catch (e) { await send(chatId, `Non enregistre : ${e.message}`); }
   }
@@ -160,7 +162,7 @@ module.exports = function creerFormations({ supabase, send, sendBtns, genAI, mod
 Réponds en JSON strict avec les champs :
 intitule (string, ex "Maintenance niveau 1"), theme ("maintenance"|"incendie"|"autre"),
 client (string|null), montant (nombre en euros, total facturé), nb_heures (nombre|null),
-nb_stagiaires (entier|null), entite ("perso" par défaut, "dyneos" seulement si Dyneos est mentionné),
+nb_stagiaires (entier|null), nb_jours (nombre de jours dispensés|null), entite ("perso" par défaut, "dyneos" seulement si Dyneos est mentionné),
 date_session (AAAA-MM-JJ, ${aujourdhui()} si aucune date).`;
     const r = await model.generateContent(prompt);
     const j = JSON.parse(r.response.text());

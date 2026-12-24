@@ -904,6 +904,31 @@ html[data-theme="light"] .hero-stats div:last-child b{color:var(--green)}
 html:not([data-theme="light"]) .tgl{background:#3A4250}
 .card-label,.card-title{text-align:left}
 .pf-row .pf-lbl{font-weight:600}
+
+/* PROJETS */
+.pj-chrono{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pj-clk{font-size:var(--fs-2xl);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+.pj-chrono .btn-save{margin-left:auto;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+.pj-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pj-b{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
+.pj-b.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.pj-per{display:flex;gap:8px;margin:0 0 var(--s2)}.pj-per .pj-b{flex:1}
+.pj-lead{font-size:var(--fs-lg);font-weight:700;line-height:1.3;margin-bottom:10px}
+.pj-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pj-t th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:4px 0 8px 6px}
+.pj-t td{font-size:14px;font-weight:600;text-align:right;padding:11px 0 11px 6px;border-top:1px solid var(--line);white-space:nowrap}
+.pj-t th:first-child,.pj-t td:first-child{text-align:left;padding-left:0;white-space:normal}
+.pj-t .top{color:var(--green);font-weight:700}
+.pj-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:var(--fs-lg);font-weight:700}
+.pj-n{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.pj-n b{display:block;font-size:var(--fs-lg);font-weight:700}.pj-n span{font-size:12px;color:var(--muted)}
+.pj-a{display:flex;flex-wrap:wrap;gap:8px}
+.pj-l{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pj-l .fm-name{white-space:normal}.pj-card details{margin-top:6px}.pj-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600;color:var(--orange)}
+.pj-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+#pj-form .vtc-field input,#pj-form .vtc-field select{font-size:16px;min-height:44px}
+#modal-pj .modal-box{max-height:86vh;overflow:auto}#pj-err{color:var(--red);font-size:13px;min-height:18px}
+.pj-del{width:100%;margin-top:8px;color:var(--red)}
 </style>
 </head>
 <body class="is-home">
@@ -959,6 +984,20 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
       <button class="btn-save-edit" id="mm-btn-save"><i class=ic-check></i> Enregistrer</button>
     </div>
   </div>
+</div>
+
+<!-- MODAL PROJETS : SAISIE -->
+<div class="modal modal-center" id="modal-pj" onclick="if(event.target===this)pjFermer()">
+  <form class="modal-box" id="pj-form" onsubmit="pjEnvoyer(event)">
+    <div class="modal-box-title" id="pj-titre"></div>
+    <div id="pj-champs"></div>
+    <div id="pj-err" role="alert"></div>
+    <div class="modal-box-actions">
+      <button type="button" class="btn-confirm-cancel" onclick="pjFermer()">Annuler</button>
+      <button type="submit" class="btn-save-edit" id="pj-ok">Enregistrer</button>
+    </div>
+    <button type="button" class="pj-b pj-del" id="pj-suppr" onclick="pjSupprimer()">Supprimer</button>
+  </form>
 </div>
 
 <!-- MODAL VTC : MODIFIER UNE SESSION -->
@@ -1049,6 +1088,7 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
   <div id="blk-activites">
     <div class="sec-head"><h2>Activités professionnelles</h2><button class="lnk" onclick="openSheet('activites')">Voir tout ›</button></div>
     <div class="card orb-card flush">
+      <button class="act-row" onclick="setTab('projets')"><span class="act-ico"><i class=ic-briefcase></i></span><span class="act-main"><div class="act-name">Projets et chrono</div><div class="act-sub" id="act-pj-s">Ventes, temps passé et gain par heure</div></span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('formations')"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg></span><span class="act-main"><div class="act-name">Formations</div><div class="act-sub" id="act-fm-s">—</div></span><span class="act-amt" id="act-fm">—</span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('cours')"><span class="act-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.5c2.4.2 4 1.9 4 4.5"/></svg></span><span class="act-main"><div class="act-name">Cours particuliers</div><div class="act-sub" id="act-co-s">—</div></span><span class="act-amt" id="act-co">—</span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('vtc')"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16" r="0.6"/><circle cx="16.5" cy="16" r="0.6"/></svg></span><span class="act-main"><div class="act-name">VTC (Uber / Bolt)</div><div class="act-sub" id="act-vtc-s">—</div></span><span class="act-amt" id="act-vtc">—</span><span class="act-chev">›</span></button>
@@ -1501,6 +1541,11 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
   <div id="fm-root"><div class="fm-empty">Chargement…</div></div>
 </div>
 
+<!-- PROJETS -->
+<div class="section" id="tab-projets">
+  <div id="pj-root"><div class="fm-empty">Chargement…</div></div>
+</div>
+
 <div class="section" id="tab-config">
   <div class="grid">
     <div class="card full" id="cfg-perso">
@@ -1767,7 +1812,7 @@ async function renderOrbital(d){
 
 let currentTab='apercu';
 const GROUPES={
-  activites:{titre:'Activités',items:[['cours','<i class=ic-users></i>','Cours particuliers',''],['vtc','<i class=ic-car></i>','VTC',''],['turo','<i class=ic-car></i>','Turo',''],['formations','<i class=ic-cap></i>','Formations','Sessions dispensées & facturation']]},
+  activites:{titre:'Activités',items:[['projets','<i class=ic-briefcase></i>','Projets et chrono','Ventes, temps, gain par heure'],['cours','<i class=ic-users></i>','Cours particuliers',''],['vtc','<i class=ic-car></i>','VTC',''],['turo','<i class=ic-car></i>','Turo',''],['formations','<i class=ic-cap></i>','Formations','Sessions dispensées & facturation']]},
   plus:{titre:'Plus',items:[['journal','<i class=ic-newspaper></i>','Journal',''],['prelevements','<i class=ic-repeat></i>','Prélèvements',''],['simul','<i class=ic-target></i>','Simulateur',''],['config','<i class=ic-settings></i>','Configuration','']]}
 };
 function openSheet(g){
@@ -1790,7 +1835,118 @@ function setTab(t){
   if(t==='simul') SM.show();
   if(t==='vtc' && !historiqueSemainesChargees) chargerHistoriqueSemainesVtc();
   if(t==='formations') chargerFormations();
+  if(t==='projets') chargerProjets();
 }
+
+/* ── PROJETS : ventes, chrono, gain par heure ── */
+let PJ=null,pjPer='mois',pjCtx=null,pjDecal=0,pjBusy=false;
+const pjOuverts=new Set();
+try{pjPer=localStorage.getItem('cb_pj_per')||'mois'}catch(e){}
+const pjEur=n=>(Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:(Number(n)||0)%1?2:0})+' €';
+const pjNb=n=>(Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:2});
+const pjDur=m=>{m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+const pjJour=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+const pjAuj=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+function pjMois(){const b=new Date(new Date().getFullYear(),new Date().getMonth()+moisOffset,1);return b.getFullYear()+'-'+String(b.getMonth()+1).padStart(2,'0')}
+async function pjApi(path,method,body){
+  const r=await fetch('/api/projets'+path,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){location.reload();throw new Error('Reconnecte-toi')}
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||'Erreur'); return j;
+}
+async function chargerProjets(){
+  try{
+    const j=await pjApi('?periode='+pjPer+'&mois='+pjMois());
+    PJ=j; pjDecal=new Date(j.maintenant)-Date.now(); renderProjets(); pjAccueil();
+  }catch(e){ if(!PJ) document.getElementById('pj-root').innerHTML='<div class="fm-empty">Erreur de chargement : '+escF(e.message)+'</div>'; else toast(e.message,true); }
+}
+function pjAccueil(){
+  const s=document.getElementById('act-pj-s'); if(!s||!PJ) return;
+  const c=PJ.chrono&&PJ.projets.find(p=>p.id===PJ.chrono.projet_id);
+  s.textContent=c?'Chrono en cours : '+c.nom:'Ventes, temps passé et gain par heure';
+}
+function pjTick(){
+  const el=document.getElementById('pj-clk'); if(!el||!PJ||!PJ.chrono) return;
+  const x=Math.max(0,Math.floor((Date.now()+pjDecal-new Date(PJ.chrono.debut))/1000));
+  el.textContent=Math.floor(x/3600)+':'+String(Math.floor(x/60)%60).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+  document.getElementById('pj-long').hidden=x<21600;
+}
+setInterval(pjTick,1000);
+function renderProjets(){
+  const L=PJ.projets,c=PJ.chrono,cp=c&&L.find(p=>p.id===c.projet_id),a=escF;
+  const chrono='<div class="card"><div class="card-label">Chrono</div>'+(c?'<div class="pj-chrono"><div><div style="font-weight:600">'+a(cp?cp.nom:c.projet_id)+'</div><div class="pj-clk" id="pj-clk">0:00:00</div></div><button class="btn-save" onclick="pjChrono(null)">Arrêter</button></div><p class="pj-note" id="pj-long" hidden>Il tourne depuis plus de 6 heures. Si tu l’as oublié, arrête-le puis corrige la durée dans les temps du projet.</p>':'<div style="font-size:14px;color:var(--muted)">Touche un projet pour lancer le chrono.</div>')+
+    '<div class="pj-go">'+L.map(p=>'<button class="pj-b'+(c&&c.projet_id===p.id?' on':'')+'" aria-pressed="'+!!(c&&c.projet_id===p.id)+'" onclick="pjChrono(\''+a(p.id)+'\')">'+a(p.nom)+'</button>').join('')+'</div></div>';
+  const lbl=document.getElementById('mois-label'), per='<div class="pj-per" role="group" aria-label="Période">'+[['semaine','Semaine'],['mois',moisOffset?(lbl?lbl.textContent:'Mois'):'Ce mois'],['tout','Tout']].map(([k,t])=>'<button class="pj-b'+(pjPer===k?' on':'')+'" aria-pressed="'+(pjPer===k)+'" onclick="pjPeriode(\''+k+'\')">'+a(t)+'</button>').join('')+'</div>';
+  const R=[...L].sort((x,y)=>(y.stats.par_heure??-1)-(x.stats.par_heure??-1)||y.stats.gain-x.stats.gain);
+  const top=R[0]&&R[0].stats.par_heure>0?R[0]:null, S=k=>L.reduce((t,p)=>t+p.stats[k],0);
+  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):'Lance le chrono pour voir quel projet rapporte le plus par heure.')+'</div>'+
+    '<table class="pj-t"><thead><tr><th>Projet</th><th>Pour toi</th><th>Temps</th><th>Par heure</th></tr></thead><tbody>'+R.map(p=>'<tr><td>'+a(p.nom)+'</td><td>'+pjEur(p.stats.gain)+'</td><td>'+(p.stats.minutes?pjDur(p.stats.minutes):'–')+'</td><td class="'+(p===top?'top':'')+'">'+(p.stats.par_heure==null?'–':fmt(p.stats.par_heure))+'</td></tr>').join('')+
+    '<tr><td>Total</td><td>'+pjEur(S('gain'))+'</td><td>'+(S('minutes')?pjDur(S('minutes')):'–')+'</td><td></td></tr></tbody></table>'+
+    '<p class="pj-note">Dont '+pjEur(S('attente'))+' à encaisser. Montants avant charges et impôts. Le gain par heure compte les ventes à partir du premier temps noté sur le projet.</p></div>';
+  document.getElementById('pj-root').innerHTML=chrono+per+rang+L.map(pjCarte).join('');
+  document.querySelectorAll('#pj-root details').forEach(d=>d.addEventListener('toggle',()=>d.open?pjOuverts.add(d.dataset.k):pjOuverts.delete(d.dataset.k)));
+  pjTick();
+}
+function pjCarte(p){
+  const s=p.stats,a=escF,id=a(p.id),un=n=>n>1?p.unite_pl:p.unite;
+  const li=(quoi,l,nom,meta,mt)=>'<button class="pj-l" onclick="pjOuvrir(\''+quoi+'\',\''+id+'\','+Number(l.id)+')"><div class="fm-main"><div class="fm-name">'+a(nom)+'</div><div class="fm-meta">'+meta+'</div></div>'+(mt?'<div class="fm-amt">'+mt+'</div>':'')+'</button>';
+  const chip=(ok,t)=>'<span class="chip '+(ok?'payee':'a_facturer')+'">'+t+'</span>';
+  let rows=[];
+  if(p.type==='eleves') rows=p.eleves.map(e=>{const h=e.heures.reduce((t,x)=>t+Number(x.heures),0),moi=(e.tarif-e.cout_prof)*e.part/100;
+    return li('eleve',e,e.eleve+(e.professeur?' avec '+e.professeur:''),'Famille '+pjEur(e.tarif)+'/h, prof '+pjEur(e.cout_prof)+'/h, pour toi '+pjEur(moi)+'/h<br>'+pjNb(h)+' h faites'+(e.heures_mois?', soit '+pjEur(e.heures_mois*moi)+' par mois à '+pjNb(e.heures_mois)+' h':''),'<b>'+pjEur(h*moi)+'</b>')+'<button class="pj-b" style="margin-bottom:10px" onclick="pjOuvrir(\'heures\',\''+id+'\',null,'+Number(e.id)+')">Ajouter des heures</button>'});
+  else if(p.type==='formation') rows=p.sessions.map(x=>{const j=x.nb_jours==null?1:Number(x.nb_jours);return li('session',x,x.client||x.intitule,pjJour(x.date_session)+', '+pjNb(j)+' jour'+(j>1?'s':'')+(j?', '+pjEur(x.montant/j)+' par jour':''),'<b>'+pjEur(x.montant)+'</b>'+chip(x.statut==='payee',FM_STAT[x.statut]||a(x.statut)))});
+  else rows=p.ventes.map(v=>li('vente',v,v.nom,pjJour(v.date_vente)+', prix '+pjEur(v.prix),'<b>'+pjEur(v.gain)+'</b>'+chip(v.encaisse,v.encaisse?'Encaissé':'À encaisser')));
+  const det=(k,t,h)=>h?'<details data-k="'+k+id+'"'+(pjOuverts.has(k+p.id)?' open':'')+'><summary>'+t+'</summary>'+h+'</details>':'';
+  return '<div class="card pj-card"><div class="pj-h"><span>'+a(p.nom)+'</span>'+(s.par_heure==null?'':'<span>'+fmt(s.par_heure)+'/h</span>')+'</div>'+
+    '<div class="pj-n"><div><b>'+pjNb(s.n)+'</b><span>'+a(un(s.n))+'</span></div><div><b>'+(s.minutes?pjDur(s.minutes):'–')+'</b><span>temps passé</span></div><div><b>'+pjEur(s.ca)+'</b><span>chiffre d’affaires</span></div><div><b>'+pjEur(s.gain)+'</b><span>pour toi</span></div></div>'+
+    '<div class="pj-a">'+(p.type==='formation'?'':'<button class="pj-b" onclick="pjOuvrir(\''+(p.type==='eleves'?'eleve':'vente')+'\',\''+id+'\')">Ajouter : '+a(p.unite)+'</button>')+'<button class="pj-b" onclick="pjOuvrir(\'temps\',\''+id+'\')">Ajouter du temps</button></div>'+
+    (p.type==='formation'?'<p class="pj-note">Les sessions s’ajoutent sur Telegram avec /session. Touche une session pour corriger le nombre de jours.</p>':'')+
+    det('l','Voir la liste ('+rows.length+')',rows.join(''))+
+    det('t','Voir les temps ('+p.temps.length+')',p.temps.map(t=>li('temps',t,pjDur(t.minutes),pjJour(t.date_travail)+(t.note?', '+a(t.note):''),'')).join(''))+'</div>';
+}
+function pjPeriode(k){pjPer=k;try{localStorage.setItem('cb_pj_per',k)}catch(e){}chargerProjets()}
+async function pjChrono(id){
+  if(pjBusy) return; if(id&&PJ.chrono&&PJ.chrono.projet_id===id) return;
+  pjBusy=true;
+  try{const j=await pjApi('/chrono','POST',{projet_id:id});const x=j.arrete;
+    toast(x?(x.garde?pjDur(x.minutes)+' notées sur '+((PJ.projets.find(p=>p.id===x.projet_id)||{}).nom||''):'Moins de 30 secondes, rien de noté'):'Chrono lancé');
+    await chargerProjets();
+  }catch(e){toast(e.message,true)}finally{pjBusy=false}
+}
+/* Formulaires : [champ, libellé, type, valeur] */
+function pjOuvrir(quoi,pid,id,eid){
+  const p=PJ.projets.find(x=>x.id===pid); if(!p) return;
+  const src={vente:p.ventes,eleve:p.eleves,temps:p.temps,session:p.sessions}[quoi]||[], l=id?src.find(x=>x.id===id):null;
+  const pv=p.ventes[0]||{},pe=p.eleves[0]||{},auj=pjAuj(); let t,F;
+  if(quoi==='vente'){t=l?'Modifier':p.unite.charAt(0).toUpperCase()+p.unite.slice(1);F=[['nom','Nom ou client','text',l?l.nom:''],['date','Date','date',l?l.date_vente:auj],['prix','Prix total (€)','num',l?l.prix:pv.prix??''],['gain','Ce que ça me rapporte (€)','num',l?l.gain:pv.gain??''],['encaisse','Paiement',['À encaisser','Encaissé'],l&&l.encaisse?'Encaissé':'À encaisser']]}
+  if(quoi==='eleve'){t=l?'Modifier l’élève':'Nouvel élève';F=[['eleve','Élève','text',l?l.eleve:''],['professeur','Professeur','text',l?l.professeur||'':''],['date','Date de signature','date',l?l.date_signature:auj],['tarif','Tarif payé par la famille (€/h)','num',l?l.tarif:pe.tarif??''],['cout_prof','Part du professeur (€/h)','num',l?l.cout_prof:pe.cout_prof??''],['part','Ma part de la marge (%)','num',l?l.part:50],['heures_mois','Heures prévues par mois','num',l?l.heures_mois??'':'']]}
+  if(quoi==='heures'){const e=p.eleves.find(x=>x.id===eid);t='Heures de '+(e?e.eleve:'');F=[['date','Date','date',auj],['heures','Heures de cours','num','']]}
+  if(quoi==='temps'){const m=l?Math.round(l.minutes):0;t=l?'Modifier le temps':'Temps passé sur '+p.nom;F=[['date','Date','date',l?l.date_travail:auj],['heures','Heures','num',l?Math.floor(m/60):''],['minutes','Minutes','num',l?m%60:''],['note','Note','text',l?l.note||'':'']]}
+  if(quoi==='session'){t=(l.client||l.intitule)+', '+pjJour(l.date_session);F=[['nb_jours','Nombre de jours','num',l.nb_jours??1]]}
+  pjCtx={quoi,pid,id:l?l.id:null,eid};
+  document.getElementById('pj-titre').textContent=t; document.getElementById('pj-err').textContent='';
+  document.getElementById('pj-suppr').style.display=l&&quoi!=='session'?'':'none';
+  document.getElementById('pj-champs').innerHTML=F.map(([n,lb,ty,v])=>'<div class="vtc-field"><label for="pj-'+n+'">'+escF(lb)+'</label>'+(Array.isArray(ty)?'<select id="pj-'+n+'">'+ty.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>':'<input id="pj-'+n+'" '+(ty==='date'?'type="date"':ty==='num'?'inputmode="decimal" autocomplete="off"':'maxlength="120"')+' value="'+escF(v)+'">')+'</div>').join('');
+  document.getElementById('modal-pj').classList.add('open');
+}
+function pjFermer(){document.getElementById('modal-pj').classList.remove('open')}
+async function pjFaire(path,method,body,msg){
+  const b=document.getElementById('pj-ok'); if(b.disabled) return; b.disabled=true;
+  try{await pjApi(path,method,body);pjFermer();toast(msg);await chargerProjets();if(pjCtx.quoi==='vente')charger();}
+  catch(e){document.getElementById('pj-err').textContent=e.message}finally{b.disabled=false}
+}
+function pjEnvoyer(e){
+  e.preventDefault(); const c=pjCtx,o={projet_id:c.pid};
+  document.querySelectorAll('#pj-champs input,#pj-champs select').forEach(x=>o[x.id.slice(3)]=x.value.trim());
+  if(c.quoi==='vente') o.encaisse=o.encaisse==='Encaissé';
+  const path=c.quoi==='heures'?'/eleve/'+c.eid+'/heures':'/'+c.quoi+(c.id?'/'+c.id:'');
+  pjFaire(path,c.id?'PATCH':'POST',o,'Enregistré');
+}
+function pjSupprimer(){
+  const c=pjCtx,q={vente:'Supprimer cette vente ? Si elle est encaissée, le revenu sera retiré aussi.',eleve:'Supprimer cet élève et toutes ses heures ?',temps:'Supprimer ce temps ?'}[c.quoi];
+  pjFermer(); showConfirm('Supprimer',q,async()=>{try{await pjApi('/'+c.quoi+'/'+c.id,'DELETE');toast('Supprimé');await chargerProjets();if(c.quoi==='vente')charger();}catch(e){toast(e.message,true)}});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentTab==='projets')chargerProjets()});
+
 
 /* ── FORMATIONS (lecture seule : saisie via Telegram /session) ── */
 const FM_ICO={maintenance:'<i class=ic-wrench></i>',incendie:'<i class=ic-flame></i>',autre:'<i class=ic-book></i>'};
@@ -1836,13 +1992,13 @@ function renderFormations(d){
       '<span class="chip '+(retard?'retard':s.statut)+'">'+(retard?'En retard':FM_STAT[s.statut]||escF(s.statut))+'</span></div></div>';
   }).join(''):'<div class="fm-empty">Aucune session pour l’instant.</div>';
   const cmds='<div class="card"><div class="card-label">Saisie via Telegram</div>'+
-    '<div class="fm-cmd">/session maintenance 600 AFORP 7h</div><div class="fm-cmd">/facturee 12 FA-014</div><div class="fm-cmd">/paye 12</div><div class="fm-cmd">/factures · /formations</div></div>';
+    '<div class="fm-cmd">/session maintenance 700 AFORP 2 jours</div><div class="fm-cmd">/facturee 12 FA-014</div><div class="fm-cmd">/paye 12</div><div class="fm-cmd">/factures · /formations</div></div>';
   return hero+plafond+th+'<div class="card" style="margin-bottom:.7rem"><div class="card-label">Sessions</div>'+tx+'</div>'+cmds;
 }
 
 function changerMois(dir){
   if(moisOffset+dir>0)return;
-  moisOffset+=dir; selectedDay=null; charger(); if(currentTab==='formations') chargerFormations();
+  moisOffset+=dir; selectedDay=null; charger(); if(currentTab==='formations') chargerFormations(); if(currentTab==='projets') chargerProjets();
 }
 
 function changerSemaineVtc(dir){

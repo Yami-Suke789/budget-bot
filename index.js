@@ -1026,6 +1026,9 @@ const MSG_MOIS_FIGE = 'Mois fige : modification possible uniquement via Supabase
 // Formations dispensees (maintenance, incendie...) — voir formations.js / formations.sql
 const formations = require('./formations')({ supabase, send, sendBtns, genAI, modele: MODELE, moisEstFige, MSG_MOIS_FIGE });
 
+// Projets : ventes, chrono et gain par heure — voir projets.js / projets.sql
+const projets = require('./projets')({ supabase, send, sendBtns, chatIdAutorise: CHAT_ID, moisEstFige, MSG_MOIS_FIGE });
+
 // Refuse la modification d'une ligne appartenant a un mois passe. Renvoie true si refusee.
 async function refuserSiMoisFige(res, table, id, champ = 'created_at') {
   const { data } = await supabase.from(table).select(`id, ${champ}`).eq('id', id).maybeSingle();
@@ -1468,6 +1471,7 @@ async function traiterCallback(cb) {
   await answerCB(cb.id);
   await removeBtns(chatId, msgId);
   if (data.startsWith('frm_') && await formations.handleCallback(data, chatId)) return;
+  if (data.startsWith('prj_') && await projets.handleCallback(data, chatId)) return;
 
   const session = sessions[chatId] || {};
 
@@ -1970,6 +1974,9 @@ app.post('/webhook', async (req, res) => {
         `/facturee, /paye → suivre la facture d'une session\n` +
         `/factures → factures en attente\n` +
         `/formations → bilan par theme\n` +
+        `/chrono, /stop → chronometrer un projet\n` +
+        `/vente → noter une vente (ex: /vente dyneos 350 Garage Martin)\n` +
+        `/projets → bilan des projets du mois\n` +
         `/prelevements → voir ce qui arrive\n` +
         `/config → modifier salaire, charges, prelevements\n` +
         `/historique → bilan des mois precedents\n` +
@@ -1980,6 +1987,7 @@ app.post('/webhook', async (req, res) => {
 
     if (texte === '/reset') { delete sessions[chatId]; await send(chatId, 'Conversation reinitialisee !'); return; }
     if (texte.startsWith('/') && await formations.handle(texte, chatId)) return;
+    if (texte.startsWith('/') && await projets.handle(texte, chatId)) return;
     if (!texte.startsWith('/') && await formations.handleTexte(texte, chatId)) return;
     if (texte === '/fiche') { await demarrerFiche(chatId); return; }
 
@@ -3405,6 +3413,8 @@ app.get('/api/formations', async (req, res) => {
     res.json({ ok: true, ...(await formations.donneesDashboard(mois)) });
   } catch (err) { res.json({ ok: false, error: err.message }); }
 });
+
+projets.routes(app, () => moisCle(0));
 
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { maxAge: '7d' }));
 app.get('/', servirDashboard);
