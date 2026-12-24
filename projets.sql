@@ -47,14 +47,13 @@ create index if not exists projet_heures_eleve_idx on public.projet_heures (elev
 create table if not exists public.projet_temps (
   id           bigint generated always as identity primary key,
   projet_id    text not null references public.projets(id),
-  debut        timestamptz not null default now(),
   date_travail date not null default current_date,
-  minutes      numeric check (minutes > 0),                          -- null = chrono en cours
-  note         text
+  minutes      numeric not null check (minutes > 0),
+  note         text,
+  source       text not null default 'manuel' check (source in ('manuel','claude','chatgpt'))  -- claude/chatgpt : deduit des exports
 );
 create index if not exists projet_temps_projet_idx on public.projet_temps (projet_id, date_travail);
--- Un seul chrono en cours a la fois
-create unique index if not exists projet_temps_un_seul_chrono on public.projet_temps ((true)) where minutes is null;
+create unique index if not exists projet_temps_import_idx on public.projet_temps (projet_id, date_travail, source) where source <> 'manuel';
 
 alter table public.projets       enable row level security;
 alter table public.projet_ventes enable row level security;

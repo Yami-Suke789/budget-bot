@@ -1026,7 +1026,7 @@ const MSG_MOIS_FIGE = 'Mois fige : modification possible uniquement via Supabase
 // Formations dispensees (maintenance, incendie...) — voir formations.js / formations.sql
 const formations = require('./formations')({ supabase, send, sendBtns, genAI, modele: MODELE, moisEstFige, MSG_MOIS_FIGE });
 
-// Projets : ventes, chrono et gain par heure — voir projets.js / projets.sql
+// Projets : ventes, temps passe et gain par heure — voir projets.js / projets.sql
 const projets = require('./projets')({ supabase, send, sendBtns, chatIdAutorise: CHAT_ID, moisEstFige, MSG_MOIS_FIGE });
 
 // Refuse la modification d'une ligne appartenant a un mois passe. Renvoie true si refusee.
@@ -1974,7 +1974,7 @@ app.post('/webhook', async (req, res) => {
         `/facturee, /paye → suivre la facture d'une session\n` +
         `/factures → factures en attente\n` +
         `/formations → bilan par theme\n` +
-        `/chrono, /stop → chronometrer un projet\n` +
+        `"2h dyneos, 45 min prof ideal" → noter du temps\n` +
         `/vente → noter une vente (ex: /vente dyneos 350 Garage Martin)\n` +
         `/projets → bilan des projets du mois\n` +
         `/prelevements → voir ce qui arrive\n` +
@@ -1989,6 +1989,7 @@ app.post('/webhook', async (req, res) => {
     if (texte.startsWith('/') && await formations.handle(texte, chatId)) return;
     if (texte.startsWith('/') && await projets.handle(texte, chatId)) return;
     if (!texte.startsWith('/') && await formations.handleTexte(texte, chatId)) return;
+    if (!texte.startsWith('/') && await projets.handleTexte(texte, chatId)) return;
     if (texte === '/fiche') { await demarrerFiche(chatId); return; }
 
     if (texte === '/ajouteleve' || texte === '/ajouter' || /ajouter?\s+[ée]l[eè]ve/i.test(texte)) {

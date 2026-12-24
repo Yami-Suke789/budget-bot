@@ -1,4 +1,4 @@
-// projets.js — ventes par projet, chrono et gain par heure (tables : projets.sql)
+// projets.js — ventes par projet, temps passe et gain par heure (tables : projets.sql)
 // Un encaissement cree une ligne dans `revenus`, pour que le solde du dashboard reste juste.
 
 const N = v => Number(v) || 0;
@@ -18,10 +18,14 @@ function bornes(periode, mois, auj) {
 }
 
 // Fonction pure : chiffres d'un projet sur une periode
-function calculer(p, d, [a, b], maintenant = Date.now()) {
+const HEURES_JOUR = 7; // une journee de formation
+const heuresSession = s => (s.nb_heures == null ? (s.nb_jours == null ? 1 : N(s.nb_jours)) * HEURES_JOUR : N(s.nb_heures));
+
+function calculer(p, d, [a, b]) {
   const dans = x => x >= a && x <= b;
-  const temps = d.temps.filter(t => t.projet_id === p.id)
-    .map(t => ({ ...t, min: t.minutes == null ? Math.max(0, (maintenant - new Date(t.debut)) / 60000) : N(t.minutes) }));
+  const temps = d.temps.filter(t => t.projet_id === p.id).map(t => ({ date_travail: t.date_travail, min: N(t.minutes) }));
+  // Les heures de face a face se deduisent des sessions
+  if (p.type === 'formation') d.sessions.filter(s => s.entite === 'perso').forEach(s => temps.push({ date_travail: s.date_session, min: heuresSession(s) * 60 }));
   // Le gain par heure ne compte que les gains a partir du premier temps note
   const premier = temps.reduce((m, t) => (t.date_travail < m ? t.date_travail : m), '9999-99-99');
   const r = { n: 0, ca: 0, gain: 0, attente: 0 };
@@ -77,7 +81,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     const [projets, ventes, eleves, heures, temps, sessions] = await Promise.all([
       supabase.from('projets').select('*').eq('actif', true).order('ordre').then(ok),
       tout('projet_ventes', 'date_vente'), tout('projet_eleves', 'date_signature'),
-      tout('projet_heures', 'date_cours'), tout('projet_temps', 'debut'),
+      tout('projet_heures', 'date_cours'), tout('projet_temps', 'date_travail'),
       tout('sessions_formation', 'date_session'),
     ]);
     return { projets, ventes, eleves, heures, temps, sessions };
@@ -86,36 +90,38 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
   async function donnees(periode, mois) {
     const d = await lire();
     const g = bornes(periode, mois, aujourdhui());
-    const c = d.temps.find(t => t.minutes == null);
     return {
       projets: d.projets.map(p => ({
         ...p, stats: calculer(p, d, g),
         ventes: d.ventes.filter(v => v.projet_id === p.id),
         eleves: d.eleves.filter(e => e.projet_id === p.id).map(e => ({ ...e, heures: d.heures.filter(h => h.eleve_id === e.id) })),
         sessions: p.type === 'formation' ? d.sessions.filter(s => s.entite === 'perso') : [],
-        temps: d.temps.filter(t => t.projet_id === p.id && t.minutes != null).slice(0, 60),
+        temps: d.temps.filter(t => t.projet_id === p.id).slice(0, 60),
       })),
-      chrono: c ? { id: c.id, projet_id: c.projet_id, debut: c.debut } : null,
-      maintenant: new Date().toISOString(),
     };
   }
 
-  // ---- Chrono ----
-  const enCours = async () => ok(await supabase.from('projet_temps').select('*').is('minutes', null).maybeSingle());
-  async function arreter() {
-    const c = await enCours();
-    if (!c) return null;
-    const minutes = arr((Date.now() - new Date(c.debut)) / 60000);
-    if (minutes < 0.5) ok(await supabase.from('projet_temps').delete().eq('id', c.id));
-    else ok(await supabase.from('projet_temps').update({ minutes }).eq('id', c.id).is('minutes', null));
-    return { ...c, minutes, garde: minutes >= 0.5 };
-  }
-  async function demarrer(projet_id) {
-    const c = await enCours();
-    if (c?.projet_id === projet_id) return { deja: true, arrete: null };
-    const arrete = await arreter();
-    ok(await supabase.from('projet_temps').insert({ projet_id, debut: new Date().toISOString(), date_travail: aujourdhui() }));
-    return { deja: false, arrete };
+  // ---- Temps deduit des exports Claude / ChatGPT : remplace ce qui venait deja de la meme source ----
+  async function importer(b) {
+    if (!['claude', 'chatgpt'].includes(b.source)) throw new Error('Source invalide');
+    if (!b.depuis) throw new Error('Date manquante');
+    const depuis = jour(b.depuis);
+    if (!Array.isArray(b.lignes) || !b.lignes.length || b.lignes.length > 5000) throw new Error('Aucun temps à enregistrer');
+    const ids = new Set(ok(await supabase.from('projets').select('id')).map(p => p.id)), vus = new Set();
+    const lignes = b.lignes.map(l => {
+      const date_travail = jour(l.date), cle = l.projet_id + date_travail;
+      if (!ids.has(l.projet_id) || date_travail < depuis || vus.has(cle)) throw new Error('Ligne invalide');
+      vus.add(cle);
+      return { projet_id: l.projet_id, date_travail, minutes: nombre(l.minutes, 'Durée', { min: 0.1, max: 1440 }), source: b.source, note: b.source === 'claude' ? 'Claude' : 'ChatGPT' };
+    });
+    const avant = ok(await supabase.from('projet_temps').select('projet_id,date_travail,minutes,source,note').eq('source', b.source).gte('date_travail', depuis).limit(5000));
+    ok(await supabase.from('projet_temps').delete().eq('source', b.source).gte('date_travail', depuis));
+    const { error } = await supabase.from('projet_temps').insert(lignes);
+    if (error) { // on remet l'ancien contenu
+      if (avant.length) await supabase.from('projet_temps').insert(avant);
+      throw new Error(error.message);
+    }
+    return { lignes: lignes.length };
   }
 
   // ---- Encaissement : cree, met a jour ou retire la ligne de `revenus` ----
@@ -200,10 +206,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     app.get('/api/projets', r(req => donnees(
       ['semaine', 'tout'].includes(req.query.periode) ? req.query.periode : 'mois',
       /^\d{4}-\d{2}$/.test(req.query.mois || '') ? req.query.mois : moisCourant())));
-    app.post('/api/projets/chrono', r(async req => {
-      if (!req.body.projet_id) return { arrete: await arreter() };
-      return demarrer((await projet(req.body.projet_id)).id);
-    }));
+    app.post('/api/projets/import', r(req => importer(req.body)));
 
     app.post('/api/projets/vente', r(async req => ({ vente: await enregistrerVente(req.body) })));
     app.patch('/api/projets/vente/:id', r(async req => ({ vente: await enregistrerVente(req.body, req.params.id) })));
@@ -253,7 +256,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     }));
     app.patch('/api/projets/temps/:id', r(async req => {
       const t = await ligne('projet_temps', req.params.id);
-      if (t.minutes == null) throw new Error("Arrête d'abord le chrono");
+      if (t.source !== 'manuel') throw new Error('Temps calculé depuis tes échanges : supprime-le ou refais l’import');
       ok(await supabase.from('projet_temps').update(corpsTemps(req.body)).eq('id', t.id));
     }));
     app.delete('/api/projets/temps/:id', r(async req => {
@@ -266,7 +269,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     }));
   }
 
-  // ---- Telegram : /chrono, /stop, /projets, /vente ----
+  // ---- Telegram : /projets, /vente, et texte libre « 2h dyneos, 45 min prof ideal » ----
   const autorise = chatId => String(chatId) === String(chatIdAutorise);
   const sansAccent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   async function trouver(mot) {
@@ -274,32 +277,12 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     const l = ok(await supabase.from('projets').select('*').eq('actif', true).order('ordre'));
     return { liste: l, p: k ? l.find(p => p.id === k || sansAccent(p.nom) === k) || l.find(p => sansAccent(p.nom).startsWith(k)) : null };
   }
-  async function direArret(chatId, a) {
-    if (!a) return send(chatId, 'Aucun chrono en cours.');
-    const { data: p } = await supabase.from('projets').select('nom').eq('id', a.projet_id).maybeSingle();
-    return send(chatId, a.garde ? `Chrono arrete : *${duree(a.minutes)}* sur ${p?.nom || a.projet_id}` : 'Chrono annule (moins de 30 secondes).');
-  }
-  async function lancer(chatId, p) {
-    const r = await demarrer(p.id);
-    if (r.arrete) await direArret(chatId, r.arrete);
-    await sendBtns(chatId, r.deja ? `Le chrono tourne deja sur *${p.nom}*.` : `Chrono lance sur *${p.nom}*.`, [[{ t: 'Arreter', d: 'prj_stop' }]]);
-  }
   async function handle(txt, chatId) {
-    const m = txt.match(/^\/(chrono|stop|projets|vente)(?:@\w+)?(?:\s+([\s\S]+))?$/i);
+    const m = txt.match(/^\/(projets|vente)(?:@\w+)?(?:\s+([\s\S]+))?$/i);
     if (!m) return false;
     if (!autorise(chatId)) return true;
     const cmd = m[1].toLowerCase(), arg = (m[2] || '').trim();
     try {
-      if (cmd === 'stop') await direArret(chatId, await arreter());
-      if (cmd === 'chrono') {
-        const { liste, p } = await trouver(arg);
-        if (p) await lancer(chatId, p);
-        else {
-          const b = liste.map(x => ({ t: x.nom, d: `prj_go_${x.id}` })), rangs = [];
-          while (b.length) rangs.push(b.splice(0, 2));
-          await sendBtns(chatId, 'Sur quel projet tu travailles ?', [...rangs, [{ t: 'Arreter le chrono', d: 'prj_stop' }]]);
-        }
-      }
       if (cmd === 'vente') {
         const v = arg.match(/^(\S+)\s+(\d+(?:[.,]\d{1,2})?)\s*€?\s+(.+)$/);
         const { p } = v ? await trouver(v[1]) : {};
@@ -319,14 +302,32 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     } catch (e) { await send(chatId, `Echec : ${e.message}`); }
     return true;
   }
+  // « 2h dyneos, 45 min prof ideal » ou « hier 3h tozera ». Tout le message doit correspondre, sinon on laisse passer.
+  async function handleTexte(txt, chatId) {
+    if (!autorise(chatId) || txt.length > 200) return false;
+    let t = txt.trim(), date = aujourdhui();
+    if (/^hier\b/i.test(t)) {
+      const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
+      date = d.toISOString().slice(0, 10); t = t.replace(/^hier\b[\s,:]*/i, '');
+    }
+    const bouts = t.split(/\s*(?:[;\n+]|,(?!\d)|\bet\b)\s*/i).filter(Boolean).map(x => {
+      const m = x.match(/^(?:(\d+(?:[.,]\d+)?)\s*h(?:eures?)?\s*(\d{1,2})?(?:\s*min)?|(\d+)\s*min(?:utes?)?)\s+(?:(?:sur|de|pour)\s+)?(\D.*)$/i);
+      return m && { minutes: m[3] ? N(m[3]) : N(m[1].replace(',', '.')) * 60 + N(m[2]), mot: m[4] };
+    });
+    if (!bouts.length || bouts.some(x => !x || x.minutes <= 0 || x.minutes > 1440 || sansAccent(x.mot).length < 3)) return false;
+    try {
+      for (const x of bouts) { x.p = (await trouver(x.mot)).p; if (!x.p) return false; }
+      ok(await supabase.from('projet_temps').insert(bouts.map(x => ({ projet_id: x.p.id, date_travail: date, minutes: x.minutes }))));
+      await send(chatId, `Note :\n${bouts.map(x => `*${x.p.nom}* : ${duree(x.minutes)}`).join('\n')}`);
+    } catch (e) { await send(chatId, `Echec : ${e.message}`); }
+    return true;
+  }
   async function handleCallback(data, chatId) {
     if (!data.startsWith('prj_')) return false;
     if (!autorise(chatId)) return true;
     try {
       let m;
-      if (data === 'prj_stop') await direArret(chatId, await arreter());
-      else if ((m = data.match(/^prj_go_([a-z0-9]+)$/))) await lancer(chatId, await projet(m[1]));
-      else if ((m = data.match(/^prj_pay_(\d+)$/))) {
+      if ((m = data.match(/^prj_pay_(\d+)$/))) {
         const v = await ligne('projet_ventes', m[1]);
         if (v.encaisse) await send(chatId, 'Deja encaisse.');
         else {
@@ -338,7 +339,7 @@ function creerProjets({ supabase, send, sendBtns, chatIdAutorise, moisEstFige, M
     return true;
   }
 
-  return { routes, handle, handleCallback, donnees, demarrer, arreter };
+  return { routes, handle, handleTexte, handleCallback, donnees };
 }
 
 module.exports = creerProjets;

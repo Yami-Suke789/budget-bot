@@ -906,10 +906,6 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
 .pf-row .pf-lbl{font-weight:600}
 
 /* PROJETS */
-.pj-chrono{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pj-clk{font-size:var(--fs-2xl);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
-.pj-chrono .btn-save{margin-left:auto;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
-.pj-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .pj-b{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
 .pj-b.on{background:var(--orange);border-color:var(--orange);color:#fff}
 .pj-per{display:flex;gap:8px;margin:0 0 var(--s2)}.pj-per .pj-b{flex:1}
@@ -983,6 +979,18 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
       <button class="btn-confirm-cancel" onclick="closeModalModif()">Annuler</button>
       <button class="btn-save-edit" id="mm-btn-save"><i class=ic-check></i> Enregistrer</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL PROJETS : TEMPS DEPUIS CLAUDE / CHATGPT -->
+<div class="modal modal-center" id="modal-ia" onclick="if(event.target===this)iaFermer()">
+  <div class="modal-box" style="max-height:86vh;overflow:auto">
+    <div class="modal-box-title">Mettre à jour mon temps</div>
+    <p class="pj-note" style="margin:0 0 12px">Choisis le fichier .zip exporté depuis Claude, ChatGPT ou les deux. Tes messages restent sur ton appareil, seules les durées sont enregistrées.</p>
+    <div class="vtc-field"><label for="ia-depuis">Compter à partir du</label><input type="date" id="ia-depuis" onchange="iaApercu()" style="font-size:16px;min-height:44px"></div>
+    <div class="vtc-field"><label for="ia-fichiers">Fichiers</label><input type="file" id="ia-fichiers" accept=".zip,.json,application/zip,application/json" multiple onchange="iaChoisir(this)" style="font-size:16px;min-height:44px;padding:8px"></div>
+    <div id="ia-res" role="status"></div>
+    <div class="modal-box-actions"><button class="btn-confirm-cancel" onclick="iaFermer()">Annuler</button><button class="btn-save-edit" id="ia-ok" onclick="iaEnregistrer()" disabled>Enregistrer</button></div>
   </div>
 </div>
 
@@ -1088,7 +1096,7 @@ html:not([data-theme="light"]) .tgl{background:#3A4250}
   <div id="blk-activites">
     <div class="sec-head"><h2>Activités professionnelles</h2><button class="lnk" onclick="openSheet('activites')">Voir tout ›</button></div>
     <div class="card orb-card flush">
-      <button class="act-row" onclick="setTab('projets')"><span class="act-ico"><i class=ic-briefcase></i></span><span class="act-main"><div class="act-name">Projets et chrono</div><div class="act-sub" id="act-pj-s">Ventes, temps passé et gain par heure</div></span><span class="act-chev">›</span></button>
+      <button class="act-row" onclick="setTab('projets')"><span class="act-ico"><i class=ic-briefcase></i></span><span class="act-main"><div class="act-name">Projets</div><div class="act-sub" id="act-pj-s">Ventes, temps passé et gain par heure</div></span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('formations')"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg></span><span class="act-main"><div class="act-name">Formations</div><div class="act-sub" id="act-fm-s">—</div></span><span class="act-amt" id="act-fm">—</span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('cours')"><span class="act-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.5c2.4.2 4 1.9 4 4.5"/></svg></span><span class="act-main"><div class="act-name">Cours particuliers</div><div class="act-sub" id="act-co-s">—</div></span><span class="act-amt" id="act-co">—</span><span class="act-chev">›</span></button>
       <button class="act-row" onclick="setTab('vtc')"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16" r="0.6"/><circle cx="16.5" cy="16" r="0.6"/></svg></span><span class="act-main"><div class="act-name">VTC (Uber / Bolt)</div><div class="act-sub" id="act-vtc-s">—</div></span><span class="act-amt" id="act-vtc">—</span><span class="act-chev">›</span></button>
@@ -1812,7 +1820,7 @@ async function renderOrbital(d){
 
 let currentTab='apercu';
 const GROUPES={
-  activites:{titre:'Activités',items:[['projets','<i class=ic-briefcase></i>','Projets et chrono','Ventes, temps, gain par heure'],['cours','<i class=ic-users></i>','Cours particuliers',''],['vtc','<i class=ic-car></i>','VTC',''],['turo','<i class=ic-car></i>','Turo',''],['formations','<i class=ic-cap></i>','Formations','Sessions dispensées & facturation']]},
+  activites:{titre:'Activités',items:[['projets','<i class=ic-briefcase></i>','Projets','Ventes, temps, gain par heure'],['cours','<i class=ic-users></i>','Cours particuliers',''],['vtc','<i class=ic-car></i>','VTC',''],['turo','<i class=ic-car></i>','Turo',''],['formations','<i class=ic-cap></i>','Formations','Sessions dispensées & facturation']]},
   plus:{titre:'Plus',items:[['journal','<i class=ic-newspaper></i>','Journal',''],['prelevements','<i class=ic-repeat></i>','Prélèvements',''],['simul','<i class=ic-target></i>','Simulateur',''],['config','<i class=ic-settings></i>','Configuration','']]}
 };
 function openSheet(g){
@@ -1838,8 +1846,8 @@ function setTab(t){
   if(t==='projets') chargerProjets();
 }
 
-/* ── PROJETS : ventes, chrono, gain par heure ── */
-let PJ=null,pjPer='mois',pjCtx=null,pjDecal=0,pjBusy=false;
+/* ── PROJETS : ventes, temps passé, gain par heure ── */
+let PJ=null,pjPer='mois',pjCtx=null;
 const pjOuverts=new Set();
 try{pjPer=localStorage.getItem('cb_pj_per')||'mois'}catch(e){}
 const pjEur=n=>(Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:(Number(n)||0)%1?2:0})+' €';
@@ -1856,35 +1864,21 @@ async function pjApi(path,method,body){
 async function chargerProjets(){
   try{
     const j=await pjApi('?periode='+pjPer+'&mois='+pjMois());
-    PJ=j; pjDecal=new Date(j.maintenant)-Date.now(); renderProjets(); pjAccueil();
+    PJ=j; renderProjets();
   }catch(e){ if(!PJ) document.getElementById('pj-root').innerHTML='<div class="fm-empty">Erreur de chargement : '+escF(e.message)+'</div>'; else toast(e.message,true); }
 }
-function pjAccueil(){
-  const s=document.getElementById('act-pj-s'); if(!s||!PJ) return;
-  const c=PJ.chrono&&PJ.projets.find(p=>p.id===PJ.chrono.projet_id);
-  s.textContent=c?'Chrono en cours : '+c.nom:'Ventes, temps passé et gain par heure';
-}
-function pjTick(){
-  const el=document.getElementById('pj-clk'); if(!el||!PJ||!PJ.chrono) return;
-  const x=Math.max(0,Math.floor((Date.now()+pjDecal-new Date(PJ.chrono.debut))/1000));
-  el.textContent=Math.floor(x/3600)+':'+String(Math.floor(x/60)%60).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
-  document.getElementById('pj-long').hidden=x<21600;
-}
-setInterval(pjTick,1000);
 function renderProjets(){
-  const L=PJ.projets,c=PJ.chrono,cp=c&&L.find(p=>p.id===c.projet_id),a=escF;
-  const chrono='<div class="card"><div class="card-label">Chrono</div>'+(c?'<div class="pj-chrono"><div><div style="font-weight:600">'+a(cp?cp.nom:c.projet_id)+'</div><div class="pj-clk" id="pj-clk">0:00:00</div></div><button class="btn-save" onclick="pjChrono(null)">Arrêter</button></div><p class="pj-note" id="pj-long" hidden>Il tourne depuis plus de 6 heures. Si tu l’as oublié, arrête-le puis corrige la durée dans les temps du projet.</p>':'<div style="font-size:14px;color:var(--muted)">Touche un projet pour lancer le chrono.</div>')+
-    '<div class="pj-go">'+L.map(p=>'<button class="pj-b'+(c&&c.projet_id===p.id?' on':'')+'" aria-pressed="'+!!(c&&c.projet_id===p.id)+'" onclick="pjChrono(\''+a(p.id)+'\')">'+a(p.nom)+'</button>').join('')+'</div></div>';
+  const L=PJ.projets,a=escF;
   const lbl=document.getElementById('mois-label'), per='<div class="pj-per" role="group" aria-label="Période">'+[['semaine','Semaine'],['mois',moisOffset?(lbl?lbl.textContent:'Mois'):'Ce mois'],['tout','Tout']].map(([k,t])=>'<button class="pj-b'+(pjPer===k?' on':'')+'" aria-pressed="'+(pjPer===k)+'" onclick="pjPeriode(\''+k+'\')">'+a(t)+'</button>').join('')+'</div>';
   const R=[...L].sort((x,y)=>(y.stats.par_heure??-1)-(x.stats.par_heure??-1)||y.stats.gain-x.stats.gain);
   const top=R[0]&&R[0].stats.par_heure>0?R[0]:null, S=k=>L.reduce((t,p)=>t+p.stats[k],0);
-  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):'Lance le chrono pour voir quel projet rapporte le plus par heure.')+'</div>'+
+  const rang='<div class="card"><div class="pj-lead">'+(top?a(top.nom)+' rapporte le plus par heure : '+fmt(top.stats.par_heure).replace(' €','\u00a0€'):'Ajoute du temps pour voir quel projet rapporte le plus par heure.')+'</div>'+
     '<table class="pj-t"><thead><tr><th>Projet</th><th>Pour toi</th><th>Temps</th><th>Par heure</th></tr></thead><tbody>'+R.map(p=>'<tr><td>'+a(p.nom)+'</td><td>'+pjEur(p.stats.gain)+'</td><td>'+(p.stats.minutes?pjDur(p.stats.minutes):'–')+'</td><td class="'+(p===top?'top':'')+'">'+(p.stats.par_heure==null?'–':fmt(p.stats.par_heure))+'</td></tr>').join('')+
     '<tr><td>Total</td><td>'+pjEur(S('gain'))+'</td><td>'+(S('minutes')?pjDur(S('minutes')):'–')+'</td><td></td></tr></tbody></table>'+
     '<p class="pj-note">Dont '+pjEur(S('attente'))+' à encaisser. Montants avant charges et impôts. Le gain par heure compte les ventes à partir du premier temps noté sur le projet.</p></div>';
-  document.getElementById('pj-root').innerHTML=chrono+per+rang+L.map(pjCarte).join('');
+  const imp='<div class="card"><div class="card-label">Temps passé, sans chrono</div><div style="font-size:14px;line-height:1.5;margin-bottom:12px">Ton temps est calculé à partir de tes échanges avec Claude et ChatGPT. Les jours de formation comptent 7 h.</div><button class="pj-b" onclick="iaOuvrir()">Mettre à jour mon temps</button></div>';
+  document.getElementById('pj-root').innerHTML=per+rang+imp+L.map(pjCarte).join('');
   document.querySelectorAll('#pj-root details').forEach(d=>d.addEventListener('toggle',()=>d.open?pjOuverts.add(d.dataset.k):pjOuverts.delete(d.dataset.k)));
-  pjTick();
 }
 function pjCarte(p){
   const s=p.stats,a=escF,id=a(p.id),un=n=>n>1?p.unite_pl:p.unite;
@@ -1904,14 +1898,6 @@ function pjCarte(p){
     det('t','Voir les temps ('+p.temps.length+')',p.temps.map(t=>li('temps',t,pjDur(t.minutes),pjJour(t.date_travail)+(t.note?', '+a(t.note):''),'')).join(''))+'</div>';
 }
 function pjPeriode(k){pjPer=k;try{localStorage.setItem('cb_pj_per',k)}catch(e){}chargerProjets()}
-async function pjChrono(id){
-  if(pjBusy) return; if(id&&PJ.chrono&&PJ.chrono.projet_id===id) return;
-  pjBusy=true;
-  try{const j=await pjApi('/chrono','POST',{projet_id:id});const x=j.arrete;
-    toast(x?(x.garde?pjDur(x.minutes)+' notées sur '+((PJ.projets.find(p=>p.id===x.projet_id)||{}).nom||''):'Moins de 30 secondes, rien de noté'):'Chrono lancé');
-    await chargerProjets();
-  }catch(e){toast(e.message,true)}finally{pjBusy=false}
-}
 /* Formulaires : [champ, libellé, type, valeur] */
 function pjOuvrir(quoi,pid,id,eid){
   const p=PJ.projets.find(x=>x.id===pid); if(!p) return;
@@ -1924,7 +1910,7 @@ function pjOuvrir(quoi,pid,id,eid){
   if(quoi==='session'){t=(l.client||l.intitule)+', '+pjJour(l.date_session);F=[['nb_jours','Nombre de jours','num',l.nb_jours??1]]}
   pjCtx={quoi,pid,id:l?l.id:null,eid};
   document.getElementById('pj-titre').textContent=t; document.getElementById('pj-err').textContent='';
-  document.getElementById('pj-suppr').style.display=l&&quoi!=='session'?'':'none';
+  document.getElementById('pj-suppr').style.display=l&&quoi!=='session'?'':'none'; document.getElementById('pj-ok').style.display=l&&l.source&&l.source!=='manuel'?'none':'';
   document.getElementById('pj-champs').innerHTML=F.map(([n,lb,ty,v])=>'<div class="vtc-field"><label for="pj-'+n+'">'+escF(lb)+'</label>'+(Array.isArray(ty)?'<select id="pj-'+n+'">'+ty.map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select>':'<input id="pj-'+n+'" '+(ty==='date'?'type="date"':ty==='num'?'inputmode="decimal" autocomplete="off"':'maxlength="120"')+' value="'+escF(v)+'">')+'</div>').join('');
   document.getElementById('modal-pj').classList.add('open');
 }
@@ -1945,7 +1931,88 @@ function pjSupprimer(){
   const c=pjCtx,q={vente:'Supprimer cette vente ? Si elle est encaissée, le revenu sera retiré aussi.',eleve:'Supprimer cet élève et toutes ses heures ?',temps:'Supprimer ce temps ?'}[c.quoi];
   pjFermer(); showConfirm('Supprimer',q,async()=>{try{await pjApi('/'+c.quoi+'/'+c.id,'DELETE');toast('Supprimé');await chargerProjets();if(c.quoi==='vente')charger();}catch(e){toast(e.message,true)}});
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentTab==='projets')chargerProjets()});
+
+/* ── TEMPS DÉDUIT DES EXPORTS CLAUDE / CHATGPT ──
+   Tout se lit dans le navigateur : seules les durées par jour et par projet partent au serveur. */
+const IA_PAUSE=15, IA_SEUL=3; // minutes : au-delà de 15 min sans message, pause ; dernier message d'une série = 3 min
+const IA_MOTS={
+  dyneos:['dyneos*5','alternan','apprenti','opco','akto','cerfa','qualiopi','skillie','skilly','pizza time','cvtheque','candidat','loop formation','negociateur technico','amum','uni pare'],
+  profideal:['prof ideal*5','profideal*5','cesu','soutien scolaire','avance immediate','mandataire','cours particulier'],
+  formation:['promeo*3','aforp*3','formateur','apprenant','mspc','tp tmi','bts ms','support de cours','ak formation','ishikawa'],
+  raillab:['raillab*5','railab*5','rylab*5','simulateur pedagogique*3','simulateurs pedagogiques*3'],
+  linkerys:['linkerys*5','linkaris*5','placement d ingenieur*3','reseau d ingenieur*3','chasseur de tete','hellowork','cabinet de conseil'],
+  tozera:['tozera*5','allovoisins*3','climatisation','pompe a chaleur','portail automatique','artisan','avignon'],
+};
+const iaNet=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ');
+const IA_RE=Object.entries(IA_MOTS).map(([p,l])=>[p,l.map(m=>{const [t,n]=m.split('*');return[new RegExp('\\b'+t,'g'),Number(n||1)]})]);
+function iaProjet(titre,textes){
+  const t=iaNet(titre), c=iaNet(textes.join(' ').slice(0,60000)); let best=null,max=0;
+  for(const [p,l] of IA_RE){let s=0;for(const [re,n] of l)s+=n*(3*(t.match(re)||[]).length+Math.min(10,(c.match(re)||[]).length));if(s>max){max=s;best=p}}
+  return max>=2?best:null;
+}
+// Export -> [{source, titre, projet, dates:[ms des messages envoyés]}]
+function iaLire(json){
+  const L=Array.isArray(json)?json:json&&Array.isArray(json.conversations)?json.conversations:[], out=[];
+  for(const c of L){
+    if(!c) continue; const m=[];
+    if(c.mapping){for(const n of Object.values(c.mapping)){const x=n&&n.message;if(x&&x.author&&x.author.role==='user'&&x.create_time)m.push([x.create_time*1000,((x.content&&x.content.parts)||[]).filter(p=>typeof p==='string').join(' ')])}}
+    else if(Array.isArray(c.chat_messages)){for(const x of c.chat_messages)if(x.sender==='human'&&x.created_at)m.push([Date.parse(x.created_at),x.text||((x.content||[]).map(p=>p.text||'').join(' '))])}
+    else continue;
+    const ok=m.filter(x=>x[0]>0); if(!ok.length) continue;
+    out.push({source:c.mapping?'chatgpt':'claude',projet:iaProjet(c.title||c.name,ok.map(x=>x[1])),dates:ok.map(x=>x[0])});
+  }
+  return out;
+}
+const iaJour=ms=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+// Fil unique, toutes sources mêlées : deux discussions en parallèle ne comptent pas double
+function iaCalculer(convs,depuis){
+  const fil=[]; convs.forEach(c=>c.dates.forEach(d=>fil.push([d,c]))); fil.sort((a,b)=>a[0]-b[0]);
+  const T={}; let autre=0;
+  fil.forEach(([d,c],i)=>{
+    const j=iaJour(d); if(j<depuis) return;
+    const ec=i+1<fil.length?(fil[i+1][0]-d)/60000:Infinity, min=ec<=IA_PAUSE?ec:IA_SEUL;
+    if(!c.projet){autre+=min;return}
+    const k=c.source+'|'+c.projet+'|'+j; T[k]=(T[k]||0)+min;
+  });
+  return {autre,lignes:Object.entries(T).map(([k,m])=>{const [source,projet_id,date]=k.split('|');return{source,projet_id,date,minutes:Math.round(m*10)/10}}).filter(l=>l.minutes>=1)};
+}
+let iaConvs=[],iaRes=null;
+function iaOuvrir(){
+  iaConvs=[];iaRes=null; const d=new Date(); d.setMonth(d.getMonth()-1,1);
+  document.getElementById('ia-depuis').value=d.toLocaleDateString('sv-SE');
+  document.getElementById('ia-fichiers').value='';document.getElementById('ia-res').innerHTML='';document.getElementById('ia-ok').disabled=true;
+  document.getElementById('modal-ia').classList.add('open');
+}
+function iaFermer(){document.getElementById('modal-ia').classList.remove('open')}
+function iaZip(){return window.JSZip?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>ko(new Error('Lecture du .zip indisponible, vérifie ta connexion'));document.head.appendChild(s)})}
+async function iaChoisir(inp){
+  const res=document.getElementById('ia-res'); iaConvs=[]; iaRes=null; document.getElementById('ia-ok').disabled=true;
+  if(!inp.files.length) return; res.textContent='Lecture en cours…';
+  try{
+    for(const f of inp.files){
+      if(/\.zip$/i.test(f.name)){
+        await iaZip(); const z=await JSZip.loadAsync(f);
+        for(const n of Object.keys(z.files)) if(/(^|\/)conversation[^/]*\.json$/i.test(n)) iaConvs.push(...iaLire(JSON.parse(await z.files[n].async('string'))));
+      }else iaConvs.push(...iaLire(JSON.parse(await f.text())));
+    }
+    if(!iaConvs.length) throw new Error('Aucune conversation trouvée. Choisis le fichier .zip reçu par mail de Claude ou de ChatGPT.');
+    iaApercu();
+  }catch(e){iaConvs=[];res.innerHTML='<p style="color:var(--red)">'+escF(e instanceof SyntaxError?'Fichier illisible':e.message)+'</p>'}
+}
+function iaApercu(){
+  if(!iaConvs.length) return; const dep=document.getElementById('ia-depuis').value; if(!dep) return;
+  iaRes=iaCalculer(iaConvs,dep); const t={}; iaRes.lignes.forEach(l=>t[l.projet_id]=(t[l.projet_id]||0)+l.minutes);
+  const src=[...new Set(iaConvs.map(c=>c.source==='claude'?'Claude':'ChatGPT'))].join(' et ');
+  document.getElementById('ia-res').innerHTML='<p class="pj-note">'+iaConvs.length+' conversations lues ('+src+').</p><table class="pj-t"><tbody>'+PJ.projets.filter(p=>t[p.id]).map(p=>'<tr><td>'+escF(p.nom)+'</td><td>'+pjDur(t[p.id])+'</td></tr>').join('')+'<tr><td style="color:var(--muted)">Autres sujets, non comptés</td><td style="color:var(--muted)">'+pjDur(iaRes.autre)+'</td></tr></tbody></table>';
+  document.getElementById('ia-ok').disabled=!iaRes.lignes.length;
+}
+async function iaEnregistrer(){
+  const b=document.getElementById('ia-ok'); if(b.disabled||!iaRes) return; b.disabled=true;
+  try{const depuis=document.getElementById('ia-depuis').value;
+    for(const s of ['claude','chatgpt']){const l=iaRes.lignes.filter(x=>x.source===s).map(({projet_id,date,minutes})=>({projet_id,date,minutes}));if(l.length)await pjApi('/import','POST',{source:s,depuis,lignes:l})}
+    iaFermer();toast('Temps mis à jour');await chargerProjets();
+  }catch(e){b.disabled=false;toast(e.message,true)}
+}
 
 
 /* ── FORMATIONS (lecture seule : saisie via Telegram /session) ── */
